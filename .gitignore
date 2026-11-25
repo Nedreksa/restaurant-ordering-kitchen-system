@@ -1,0 +1,21 @@
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Eclipse
+.settings/
+.classpath
+.project
+
+# Derleme ciktilari
+target/
+build/
+out/
+*.class
+
+# Sistem dosyalari
+.DS_Store
+Thumbs.db
