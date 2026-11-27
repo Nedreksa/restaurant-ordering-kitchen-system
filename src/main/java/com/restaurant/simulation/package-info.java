@@ -1,4 +1,5 @@
 /**
- * Simulasyon modulu (Uye 3): aksaklik senaryolari, Strategy algoritmalari, prova.
+ * Simulation module (member 3). Scenario creation and pure impact analysis are
+ * implemented; recovery strategies, timing comparison and approval follow later.
  */
 package com.restaurant.simulation;
