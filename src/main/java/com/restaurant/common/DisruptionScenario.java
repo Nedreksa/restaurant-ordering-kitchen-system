@@ -24,9 +24,11 @@ public record DisruptionScenario(
         if (outageMinutes < 0) {
             throw new IllegalArgumentException("outageMinutes negatif olamaz.");
         }
-        if (loadMultiplier <= 0.0) {
-            throw new IllegalArgumentException("loadMultiplier sıfırdan büyük olmalıdır.");
+        if (!Double.isFinite(loadMultiplier) || loadMultiplier < 1.0) {
+            throw new IllegalArgumentException("loadMultiplier sonlu ve en az 1 olmalıdır.");
         }
+        scenarioId = scenarioId.trim();
+        name = name.trim();
         description = (description == null) ? "" : description.trim();
     }
 }

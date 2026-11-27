@@ -58,13 +58,13 @@ class CommonContractTest {
     @Test
     void kitchenSnapshotIsImmutableAndLookupWorks() {
         KitchenTaskSnapshot task = new KitchenTaskSnapshot(
-                "TASK-1", "ORD-1", 5, "Patates Kızartması", StationType.FRYER, ItemStatus.QUEUED, 6, 0);
-        StationSnapshot fryer = new StationSnapshot(StationType.FRYER, true, 2, List.of(task), List.of());
+                "TASK-1", "ORD-1", 5, "Patates Kızartması", StationType.FRYER, ItemStatus.QUEUED, 6, 0, null);
+        StationSnapshot fryer = new StationSnapshot(StationType.FRYER, true, 2, List.of(task), List.of(), 0, List.of());
 
         Map<StationType, StationSnapshot> mutableMap = new HashMap<>();
         mutableMap.put(StationType.FRYER, fryer);
 
-        KitchenSnapshot snapshot = new KitchenSnapshot(LocalDateTime.now(), mutableMap);
+        KitchenSnapshot snapshot = new KitchenSnapshot(LocalDateTime.now(), mutableMap, 0, 0);
         mutableMap.clear();
 
         assertTrue(snapshot.getStation(StationType.FRYER).isPresent());

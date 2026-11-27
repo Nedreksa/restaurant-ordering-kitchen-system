@@ -56,10 +56,10 @@ class ImpactAnalyzerTest {
     @Test
     void ignoresReadyAndZeroRemainingTasksAsTheyNeedNoFurtherPreparation() {
         var ready = task("READY", "A", 1, StationType.FRYER, ItemStatus.READY, 0, 0);
-        var awaitingReadyCommand = task("DONE", "B", 2, StationType.FRYER, ItemStatus.IN_PROGRESS, 0, 1);
+        var awaitingReadyCommand = task("DONE", "B", 2, StationType.FRYER, ItemStatus.IN_PROGRESS, 0, 0);
         var other = task("G", "A", 1, StationType.GRILL, ItemStatus.QUEUED, 2, 0);
         var report = analyzer.analyze(snapshot(
-                station(StationType.FRYER, List.of(), List.of(ready, awaitingReadyCommand)),
+                new StationSnapshot(StationType.FRYER, true, 2, List.of(), List.of(awaitingReadyCommand), 0, List.of(ready)),
                 station(StationType.GRILL, List.of(other), List.of())), fryerOutage);
         assertFalse(report.hasImpact());
         assertTrue(report.relatedTasks().isEmpty());
@@ -85,7 +85,7 @@ class ImpactAnalyzerTest {
 
     @Test
     void handlesEmptyKitchenAndAbsentTargetStation() {
-        var empty = analyzer.analyze(new KitchenSnapshot(capturedAt, Map.of()), fryerOutage);
+        var empty = analyzer.analyze(new KitchenSnapshot(capturedAt, Map.of(), 0, 0), fryerOutage);
         assertFalse(empty.hasImpact());
         assertTrue(empty.unaffectedTasks().isEmpty());
         var oven = ScenarioCatalog.create("OVEN", "Fırın kesintisi", StationType.OVEN, 5, 1, "");
@@ -108,18 +108,16 @@ class ImpactAnalyzerTest {
     @Test
     void rejectsDuplicateTasksRatherThanCountingThemTwice() {
         var task = task("DUP", "A", 1, StationType.FRYER, ItemStatus.QUEUED, 2, 0);
-        var invalid = snapshot(station(StationType.FRYER, List.of(task), List.of(task)));
-        assertThrows(IllegalArgumentException.class, () -> analyzer.analyze(invalid, fryerOutage));
+        assertThrows(IllegalArgumentException.class, () -> snapshot(
+                station(StationType.FRYER, List.of(task), List.of(task))));
     }
 
     @Test
     void rejectsTasksAndMapKeysAssignedToTheWrongStation() {
         var misplaced = task("F", "A", 1, StationType.FRYER, ItemStatus.QUEUED, 2, 0);
-        var wrongTask = snapshot(station(StationType.GRILL, List.of(misplaced), List.of()));
-        assertThrows(IllegalArgumentException.class, () -> analyzer.analyze(wrongTask, fryerOutage));
-        var wrongKey = new KitchenSnapshot(capturedAt,
-                Map.of(StationType.FRYER, station(StationType.GRILL, List.of(), List.of())));
-        assertThrows(IllegalArgumentException.class, () -> analyzer.analyze(wrongKey, fryerOutage));
+        assertThrows(IllegalArgumentException.class, () -> snapshot(station(StationType.GRILL, List.of(misplaced), List.of())));
+        assertThrows(IllegalArgumentException.class, () -> new KitchenSnapshot(capturedAt,
+                Map.of(StationType.FRYER, station(StationType.GRILL, List.of(), List.of())), 0, 0));
     }
 
     @Test
@@ -132,10 +130,9 @@ class ImpactAnalyzerTest {
     }
 
     @Test
-    void rejectsInvalidScenarioEvenWhenKitchenIsEmpty() {
-        var invalid = new DisruptionScenario("X", "Test", StationType.FRYER, 0, Double.POSITIVE_INFINITY, "");
-        assertThrows(IllegalArgumentException.class, () -> analyzer.analyze(
-                new KitchenSnapshot(capturedAt, Map.of()), invalid));
+    void rejectsMissingScenarioEvenWhenKitchenIsEmpty() {
+        assertThrows(NullPointerException.class, () -> analyzer.analyze(
+                new KitchenSnapshot(capturedAt, Map.of(), 0, 0), null));
     }
 
     private KitchenSnapshot snapshot(StationSnapshot... stations) {
@@ -143,17 +140,18 @@ class ImpactAnalyzerTest {
         for (var station : stations) {
             map.put(station.stationType(), station);
         }
-        return new KitchenSnapshot(capturedAt, map);
+        return new KitchenSnapshot(capturedAt, map, 0, 0);
     }
 
     private StationSnapshot station(StationType type, List<KitchenTaskSnapshot> queued,
                                      List<KitchenTaskSnapshot> active) {
-        return new StationSnapshot(type, true, 2, queued, active);
+        return new StationSnapshot(type, true, 2, queued, active, 0, List.of());
     }
 
     private KitchenTaskSnapshot task(String id, String order, int table, StationType station,
                                       ItemStatus status, int remaining, int position) {
-        return new KitchenTaskSnapshot(id, order, table, id, station, status, remaining, position);
+        return new KitchenTaskSnapshot(id, order, table, id, station, status, remaining, position,
+                status == ItemStatus.READY ? 0 : null);
     }
 
     private List<String> ids(List<KitchenTaskSnapshot> tasks) {

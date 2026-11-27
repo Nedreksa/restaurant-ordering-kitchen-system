@@ -21,14 +21,15 @@ Personel eksikliği, çalışan sayısını veya kapasiteyi değiştiren bir per
 2. Her seçimde taze bir KitchenSnapshot alınır. Bağımsız demo sabit örnek veri kullanır; Main entegrasyonunda `kitchenService::createSnapshot` verilebilir.
 3. Sorun, istasyon, model varsayımı ve örnek parametreler gösterilir.
 4. Doğrudan etki adayları, aynı masa/siparişin diğer işleri ve etkilenmeyen işler kimlik/ürün/masa bilgisiyle listelenir.
-5. Etkilenen iş varsa senaryoya özel ilk adım, toparlanma hedefi ve kararın ödünleşimi gösterilir. Hedef istasyonda hazırlık işi yoksa gereksiz kesinti önerisi yerine müdahale etmeme mesajı verilir.
-6. Kullanıcı başka senaryo seçerek karşılaştırmalı sunuma devam edebilir veya 0 ile çıkabilir.
+5. Mevcut ve senaryolu FIFO için siparişin kalan tamamlanma zamanı, ek gecikmesi ve toplu ölçütleri gösterilir. Etki adaylığı ile sayısal gecikme aynı kabul edilmez.
+6. Etkilenen iş varsa senaryoya özel ilk adım, toparlanma hedefi ve kararın ödünleşimi gösterilir. Hedef istasyonda hazırlık işi yoksa gereksiz kesinti önerisi yerine müdahale etmeme mesajı verilir.
+7. Kullanıcı başka senaryo seçerek karşılaştırmalı sunuma devam edebilir veya 0 ile çıkabilir.
 
-Önerilen ilk adımlar, yöneticinin/mutfak sorumlusunun değerlendireceği işletme önerileridir. Menü istasyonu kapatmaz, personele görev atamaz, bildirim göndermez veya plan uygulamaz. Etki adaylığı, gecikmenin sayısal hesabı değildir.
+Önerilen ilk adımlar işletme önerileridir. Menü istasyonu kapatmaz, personele görev atamaz, bildirim göndermez veya plan uygulamaz. Etki adaylığı ayrı listede, gecikme aynı görüntüden hesaplanan tabloda gösterilir. [Süre hesabı ve model geçişi](DURATION_ESTIMATES.md) varsayımları açıklar.
 
 ## Tam ürün davranışına bağlantı
 
-Bu değişiklikte çalışan bölüm **seçim -> etki analizi -> anlaşılır müdahale yönlendirmesi**dir. Bir sonraki zamanlama/Strategy görevlerinde aynı snapshot ve senaryo ile normal FIFO, aksaklıkta FIFO ve iki alternatif plan karşılaştırılır. Hızlanan ve daha fazla bekleyen masalar birlikte gösterilir. Yönetici açıkça onaylarsa mutfak servisi senaryo ve sırayı atomik uygular; iptal hiçbir değişiklik yapmaz. Bu son aşamalar P0 ortak model revizyonuna bağlıdır ve henüz uygulanmış sayılmaz.
+Çalışan bölüm **seçim -> etki analizi -> normal/senaryolu FIFO süre tahmini -> müdahale yönlendirmesi**dir. Sonraki Strategy görevinde iki alternatif sıra aynı hesaplayıcıyla karşılaştırılacaktır. Yönetici açıkça onaylarsa senaryo/sıranın atomik uygulanması hedeflenir; bu onay ve canlı uygulama aşaması henüz uygulanmadı. RecoveryPlan için kalan P0 alanlarına bağlıdır.
 
 Başarı, her soruna aynı sırayı otomatik dayatmakla ölçülmez: kısa işleri öne almak ortalamayı iyileştirirken bir masanın ürünleri arasındaki farkı artırabilir. Katalogdaki toparlanma hedefi önerisi ile hesaplanmış Strategy sonucu ayrı tutulur.
 

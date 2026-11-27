@@ -85,8 +85,8 @@ public final class ScenarioCatalog {
     }
 
     /**
-     * Also validates scenarios constructed directly from the current common DTO.
-     * That DTO does not yet reject NaN, infinity or speed-up multipliers.
+     * Explicit simulation entry check. Shared scenarios also enforce finite,
+     * non-speed-up multipliers; null is rejected before any forecast is started.
      */
     public static void validate(DisruptionScenario scenario) {
         Objects.requireNonNull(scenario, "scenario null olamaz.");

@@ -4,16 +4,11 @@ import com.restaurant.common.DisruptionScenario;
 import com.restaurant.common.ItemStatus;
 import com.restaurant.common.KitchenSnapshot;
 import com.restaurant.common.KitchenTaskSnapshot;
-import com.restaurant.common.StationSnapshot;
-import com.restaurant.common.StationType;
 import com.restaurant.simulation.scenario.ScenarioCatalog;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -58,31 +53,10 @@ public final class ImpactAnalyzer {
     }
 
     private List<KitchenTaskSnapshot> collectTasks(KitchenSnapshot snapshot) {
-        List<KitchenTaskSnapshot> tasks = new ArrayList<>();
-        Set<String> taskIds = new HashSet<>();
-        Map<String, Integer> orderTables = new HashMap<>();
-        for (Map.Entry<StationType, StationSnapshot> entry : snapshot.stations().entrySet()) {
-            StationSnapshot station = entry.getValue();
-            if (entry.getKey() != station.stationType()) {
-                throw new IllegalArgumentException("İstasyon anahtarı ve snapshot tipi eşleşmelidir.");
-            }
-            for (KitchenTaskSnapshot task : Stream.concat(
-                    station.activeTasks().stream(), station.queuedTasks().stream()).toList()) {
-                if (task.stationType() != station.stationType()) {
-                    throw new IllegalArgumentException("Görev yanlış istasyonda: " + task.taskId());
-                }
-                if (!taskIds.add(task.taskId())) {
-                    throw new IllegalArgumentException("Görev kimliği tekrarlanıyor: " + task.taskId());
-                }
-                Integer previousTable = orderTables.putIfAbsent(task.orderId(), task.tableNumber());
-                if (previousTable != null && previousTable != task.tableNumber()) {
-                    throw new IllegalArgumentException("Bir sipariş birden fazla masaya ait olamaz: " + task.orderId());
-                }
-                if (task.status() != ItemStatus.READY && task.remainingMinutes() > 0) {
-                    tasks.add(task);
-                }
-            }
-        }
-        return tasks.stream().sorted(TASK_ORDER).toList();
+        // Shared snapshots now enforce identity, station, status and table invariants.
+        return snapshot.stations().values().stream()
+                .flatMap(station -> Stream.concat(station.activeTasks().stream(), station.queuedTasks().stream()))
+                .filter(task -> task.remainingMinutes() > 0)
+                .sorted(TASK_ORDER).toList();
     }
 }

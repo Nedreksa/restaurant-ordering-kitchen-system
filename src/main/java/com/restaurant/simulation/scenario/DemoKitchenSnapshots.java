@@ -24,9 +24,9 @@ public final class DemoKitchenSnapshots {
         KitchenTaskSnapshot g2 = task("G2", "ORD-2", 2, "Izgara", StationType.GRILL, ItemStatus.QUEUED, 7, 1);
         KitchenTaskSnapshot c3 = task("C3", "ORD-3", 3, "Salata", StationType.COLD_PREP, ItemStatus.QUEUED, 2, 0);
         return new KitchenSnapshot(LocalDateTime.of(2026, 11, 27, 12, 0), Map.of(
-                StationType.FRYER, new StationSnapshot(StationType.FRYER, true, 1, List.of(f2), List.of(f1)),
-                StationType.GRILL, new StationSnapshot(StationType.GRILL, true, 1, List.of(g1, g2), List.of()),
-                StationType.COLD_PREP, new StationSnapshot(StationType.COLD_PREP, true, 1, List.of(c3), List.of())));
+                StationType.FRYER, new StationSnapshot(StationType.FRYER, true, 1, List.of(f2), List.of(f1), 0, List.of()),
+                StationType.GRILL, new StationSnapshot(StationType.GRILL, true, 1, List.of(g1, g2), List.of(), 0, List.of()),
+                StationType.COLD_PREP, new StationSnapshot(StationType.COLD_PREP, true, 1, List.of(c3), List.of(), 0, List.of())), 0, 0);
     }
 
     /**
@@ -44,16 +44,16 @@ public final class DemoKitchenSnapshots {
         var o4 = task("O4", "ORD-4", 4, "Fırın yemeği", StationType.OVEN, ItemStatus.IN_PROGRESS, 7, 0);
         var o5 = task("O5", "ORD-5", 5, "Pizza", StationType.OVEN, ItemStatus.QUEUED, 9, 0);
         stations.put(StationType.COLD_PREP,
-                new StationSnapshot(StationType.COLD_PREP, true, 1, List.of(c3, c4), List.of()));
+                new StationSnapshot(StationType.COLD_PREP, true, 1, List.of(c3, c4), List.of(), 0, List.of()));
         stations.put(StationType.BEVERAGE,
-                new StationSnapshot(StationType.BEVERAGE, true, 1, List.of(b4), List.of(b1)));
+                new StationSnapshot(StationType.BEVERAGE, true, 1, List.of(b4), List.of(b1), 0, List.of()));
         stations.put(StationType.OVEN,
-                new StationSnapshot(StationType.OVEN, true, 1, List.of(o5), List.of(o4)));
-        return new KitchenSnapshot(base.capturedAt(), stations);
+                new StationSnapshot(StationType.OVEN, true, 1, List.of(o5), List.of(o4), 0, List.of()));
+        return new KitchenSnapshot(base.capturedAt(), stations, base.revision(), base.simulatedMinute());
     }
 
     private static KitchenTaskSnapshot task(String id, String orderId, int table, String name,
                                              StationType station, ItemStatus status, int remaining, int position) {
-        return new KitchenTaskSnapshot(id, orderId, table, name, station, status, remaining, position);
+        return new KitchenTaskSnapshot(id, orderId, table, name, station, status, remaining, position, null);
     }
 }

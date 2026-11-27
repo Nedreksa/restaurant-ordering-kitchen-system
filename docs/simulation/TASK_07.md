@@ -24,7 +24,7 @@ Java 21 ile depo kökünde:
 java -cp target/classes com.restaurant.simulation.cli.ImpactAnalysisDemo
 ```
 
-Altı senaryoyu seçerek göstermek için `java -cp target/classes com.restaurant.simulation.cli.ScenarioPresentationDemo` çalıştırılır. Bu menü etki raporu ve senaryoya özel işletme önerilerini sunar; canlı mutfakta işlem gerçekleştirmez.
+Altı senaryoyu seçerek göstermek için `java -cp target/classes com.restaurant.simulation.cli.ScenarioPresentationDemo` çalıştırılır. Bu menü etki raporu, normal/senaryolu FIFO süre tahmini ve senaryoya özel işletme önerilerini sunar; canlı mutfakta işlem gerçekleştirmez. Yeni süre hesabı ve ortak model geçişi [ayrı notta](DURATION_ESTIMATES.md) açıklanır.
 
 Windows'ta ilk komut `.\mvnw.cmd test` olarak çalıştırılır; Java komutu aynıdır.
 
@@ -43,9 +43,9 @@ Bu küçük etki fixture'ında F1 aktiftir, F2 bekler ve masa 3 yalnızca salata
 
 ## Doğrulama ve kalan işler
 
-İlk parçada toplam 25 test geçti; altı senaryolu devam çalışmasında toplam 39 test geçti. Kapsam: aktif/bekleyen/gecikmiş işler, aynı masada başka sipariş, READY/sıfır kalan süre, boş/hedefi eksik mutfak, etkisiz/yavaşlatan senaryo, deterministik sıralama, değişmez çıktılar, tutarsız veri reddi ve etkileşimli senaryo seçimi. İki demo da ayrıca çalıştırıldı.
+İlk parçada toplam 25, senaryo kataloğunda 39 ve süre hesabı devamında 72 test geçti. Kapsam; etki analizi ve CLI kontrollerine ek olarak aktif işler, paralel kapasite, mevcut kesinti, yavaşlama/yuvarlama, geçmiş READY zamanları ve sayısal gecikmeyi kapsar. Demo programları ayrıca çalıştırıldı.
 
-Bu değişiklik common DTO imzalarını veya mutfak/sipariş modüllerini değiştirmez. Rehberdeki P0 revizyonu; kalan kesinti süresi, mantıksal saat, revision ve hazır olma geçmişi gibi alanlar için hâlâ gereklidir. Bunlar olmadan genel süre tahmini, masa farkı ve eski planı güvenli uygulama tamamlanmış sayılamaz. Ortak revizyon ekip değerlendirmesine ayrı PR ile sunulur. Task 08 Strategy algoritmaları ve canlı onay/uygulama henüz uygulanmadı. Ana Main hâlâ başlangıç iskeletidir.
+İlk iki parça common DTO imzalarını değiştirmedi; süre hesabı parçası P0'nun snapshot/zamanlama alanlarını ekleyip tüm mevcut çağrı noktalarını taşıdı. Bu ortak değişiklikler ekip incelemesi gerektirir. Task 08 Strategy algoritmaları, RecoveryPlan kaynak sürümü/senaryosu ve canlı onay/uygulama henüz uygulanmadı. Ana Main hâlâ başlangıç iskeletidir.
 
 ## Branch akışı
 
