@@ -7,6 +7,7 @@ import com.restaurant.common.StationSnapshot;
 import com.restaurant.common.StationType;
 
 import java.time.LocalDateTime;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +27,29 @@ public final class DemoKitchenSnapshots {
                 StationType.FRYER, new StationSnapshot(StationType.FRYER, true, 1, List.of(f2), List.of(f1)),
                 StationType.GRILL, new StationSnapshot(StationType.GRILL, true, 1, List.of(g1, g2), List.of()),
                 StationType.COLD_PREP, new StationSnapshot(StationType.COLD_PREP, true, 1, List.of(c3), List.of())));
+    }
+
+    /**
+     * Five-station fixture for the scenario menu. Each station has unfinished
+     * tasks, shared tables and unrelated tables so every preset has a visible effect.
+     */
+    public static KitchenSnapshot presentationExample() {
+        KitchenSnapshot base = disruptionExample();
+        var stations = new EnumMap<StationType, StationSnapshot>(StationType.class);
+        stations.putAll(base.stations());
+        var c3 = base.stations().get(StationType.COLD_PREP).queuedTasks().getFirst();
+        var c4 = task("C4", "ORD-4", 4, "Soğuk garnitür", StationType.COLD_PREP, ItemStatus.QUEUED, 3, 1);
+        var b1 = task("B1", "ORD-1", 1, "İçecek", StationType.BEVERAGE, ItemStatus.IN_PROGRESS, 2, 0);
+        var b4 = task("B4", "ORD-4", 4, "Kahve", StationType.BEVERAGE, ItemStatus.QUEUED, 4, 0);
+        var o4 = task("O4", "ORD-4", 4, "Fırın yemeği", StationType.OVEN, ItemStatus.IN_PROGRESS, 7, 0);
+        var o5 = task("O5", "ORD-5", 5, "Pizza", StationType.OVEN, ItemStatus.QUEUED, 9, 0);
+        stations.put(StationType.COLD_PREP,
+                new StationSnapshot(StationType.COLD_PREP, true, 1, List.of(c3, c4), List.of()));
+        stations.put(StationType.BEVERAGE,
+                new StationSnapshot(StationType.BEVERAGE, true, 1, List.of(b4), List.of(b1)));
+        stations.put(StationType.OVEN,
+                new StationSnapshot(StationType.OVEN, true, 1, List.of(o5), List.of(o4)));
+        return new KitchenSnapshot(base.capturedAt(), stations);
     }
 
     private static KitchenTaskSnapshot task(String id, String orderId, int table, String name,

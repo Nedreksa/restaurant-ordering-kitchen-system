@@ -88,6 +88,8 @@ Başlatma yalnızca çalışan istasyondaki sıradaki bekleyen görev ve boş ka
 
 ## 5. Prova, süre hesabı ve stratejiler
 
+Sunum için beş istasyona dağılan altı hazır kesinti/yavaşlama/birleşik senaryo ve senaryoya özel müdahale yönlendirmesi [senaryo rehberinde](simulation/SCENARIOS.md) tanımlıdır. Bağımsız CLI şu an seçim, etki analizi ve önerileri gösterir; aşağıdaki süre hesabı, Strategy karşılaştırması ve canlı uygulama hedef tasarımdır.
+
 DisruptionScenario, snapshot anında başlayan ek kesintiyi ve hedef istasyondaki mevcut bitmemiş işlerin süre çarpanını belirtir. `outageMinutes >= 0`, sonlu `loadMultiplier >= 1` olmalıdır; 0 dakika / 1 çarpan geçerli etkisiz senaryodur. Yeni süre `ceil(remainingMinutes * loadMultiplier)` olur; her senaryo uygulamasında bir kez hesaplanır. Bu çarpan gelecekte verilecek siparişlere otomatik uygulanmaz. Mevcut kesinti ile yeni kesinti aynı anda başladığından toplam kapalı süre toplanmaz, `max(outageRemainingMinutes, outageMinutes)` alınır.
 
 DurationEstimator, her istasyonu `capacity` adet slot ile hesaplar. Slotlar istasyon yeniden açılma zamanında kullanılabilir olur. Aktif işler sabit kabul edilir ve uygun slotların ilk bölümünü işgal eder; bekleyen işler seçilmiş sırayla en erken boşalan slota atanır. Eşit slot bitişinde slot numarası kullanılır. Hedef dışı istasyonlarda ek çarpan uygulanmaz. İki istasyon birbirine kaynak aktaramaz.

@@ -6,7 +6,7 @@ Kaynak kart: [07 · İstasyon arızası senaryosu ve etkilenen siparişler](http
 
 ## Bu parçada çalışan davranış
 
-- ScenarioCatalog hazır fritöz kesintisi/ızgara yavaşlama senaryoları sunar ve özel senaryo oluşturur.
+- ScenarioCatalog beş istasyona dağılan altı hazır senaryo sunar ve özel senaryo oluşturur. [Senaryo kataloğu ve müdahale rehberinde](SCENARIOS.md) her sorunun varsayımı ve izlenecek yol vardır.
 - Süre negatif olamaz; çarpan sonlu ve en az 1 olmalıdır. Sıfır kesinti ve çarpan 1 geçerli etkisiz senaryodur.
 - ImpactAnalyzer yalnızca KitchenSnapshot alır. KitchenService, canlı kuyruk veya başka üyenin somut sınıfına bağımlılığı yoktur.
 - Hedef istasyonun pozitif kalan süreli, READY olmayan işleri doğrudan etki adayıdır. Aynı masa veya siparişin diğer istasyonlardaki bitmemiş işleri dolaylı etki/senkronizasyon adayıdır. Kalan bitmemiş işler etkilenmeyen gruptadır.
@@ -23,6 +23,8 @@ Java 21 ile depo kökünde:
 ./mvnw test
 java -cp target/classes com.restaurant.simulation.cli.ImpactAnalysisDemo
 ```
+
+Altı senaryoyu seçerek göstermek için `java -cp target/classes com.restaurant.simulation.cli.ScenarioPresentationDemo` çalıştırılır. Bu menü etki raporu ve senaryoya özel işletme önerilerini sunar; canlı mutfakta işlem gerçekleştirmez.
 
 Windows'ta ilk komut `.\mvnw.cmd test` olarak çalıştırılır; Java komutu aynıdır.
 
@@ -41,7 +43,7 @@ Bu küçük etki fixture'ında F1 aktiftir, F2 bekler ve masa 3 yalnızca salata
 
 ## Doğrulama ve kalan işler
 
-Başlangıçtaki 5 test, değişikliklerden sonra mevcutlarla birlikte 25 test geçti (20 yeni senaryo/etki kontrolü; parametreli örnekler dahil). Demo ayrıca çalıştırıldı. Kapsam: aktif/bekleyen/gecikmiş işler, aynı masada başka sipariş, READY/sıfır kalan süre, boş/hedefi eksik mutfak, etkisiz/yavaşlatan senaryo, deterministik sıralama, değişmez çıktılar ve tutarsız veri reddi.
+İlk parçada toplam 25 test geçti; altı senaryolu devam çalışmasında toplam 39 test geçti. Kapsam: aktif/bekleyen/gecikmiş işler, aynı masada başka sipariş, READY/sıfır kalan süre, boş/hedefi eksik mutfak, etkisiz/yavaşlatan senaryo, deterministik sıralama, değişmez çıktılar, tutarsız veri reddi ve etkileşimli senaryo seçimi. İki demo da ayrıca çalıştırıldı.
 
 Bu değişiklik common DTO imzalarını veya mutfak/sipariş modüllerini değiştirmez. Rehberdeki P0 revizyonu; kalan kesinti süresi, mantıksal saat, revision ve hazır olma geçmişi gibi alanlar için hâlâ gereklidir. Bunlar olmadan genel süre tahmini, masa farkı ve eski planı güvenli uygulama tamamlanmış sayılamaz. Ortak revizyon ekip değerlendirmesine ayrı PR ile sunulur. Task 08 Strategy algoritmaları ve canlı onay/uygulama henüz uygulanmadı. Ana Main hâlâ başlangıç iskeletidir.
 
