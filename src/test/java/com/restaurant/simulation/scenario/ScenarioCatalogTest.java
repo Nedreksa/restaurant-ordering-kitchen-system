@@ -6,6 +6,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class ScenarioCatalogTest {
@@ -44,5 +48,28 @@ class ScenarioCatalogTest {
     void protectsBoundaryAgainstInvalidScenariosBuiltOutsideCatalog() {
         var invalid = new DisruptionScenario("X", "Test", StationType.FRYER, 5, Double.NaN, "");
         assertThrows(IllegalArgumentException.class, () -> ScenarioCatalog.validate(invalid));
+    }
+
+    @Test
+    void coversAllStationsAndThreeIncidentMechanismsWithoutAmbiguousIds() {
+        var examples = ScenarioCatalog.examples();
+        assertEquals(6, examples.size());
+        assertEquals(6, examples.stream().map(example -> example.scenario().scenarioId()).distinct().count());
+        assertEquals(Set.copyOf(Arrays.asList(StationType.values())), examples.stream()
+                .map(example -> example.scenario().targetStation()).collect(Collectors.toSet()));
+        assertTrue(examples.stream().anyMatch(example -> example.scenario().outageMinutes() > 0
+                && example.scenario().loadMultiplier() == 1));
+        assertTrue(examples.stream().anyMatch(example -> example.scenario().outageMinutes() == 0
+                && example.scenario().loadMultiplier() > 1));
+        assertTrue(examples.stream().anyMatch(example -> example.scenario().outageMinutes() > 0
+                && example.scenario().loadMultiplier() > 1));
+        assertThrows(UnsupportedOperationException.class, examples::clear);
+    }
+
+    @Test
+    void rejectsAnExampleWithoutAnActionRatherThanDisplayingAnIncompletePlaybook() {
+        var example = ScenarioCatalog.examples().getFirst();
+        assertThrows(IllegalArgumentException.class, () -> new ScenarioExample(example.scenario(),
+                example.problem(), example.modelAssumption(), " ", example.recoveryFocus(), example.tradeOff()));
     }
 }

@@ -6,7 +6,7 @@ Projenin ayırt edici özelliği **Prova ve Kurtarma Modu**: yönetici canlı mu
 
 ## Geliştirme durumu ve başlangıç rehberi
 
-Proje henüz temel hazırlık aşamasındadır. Ortak veri modelleri, KitchenService sözleşmesi, paket iskeleti ve başlangıç testleri mevcuttur. Üye 3'ün ilk parçası olarak senaryo kataloğu ve salt okunur etki analizi bağımsız demo/testlerle çalışır; [görev 07 notunda](docs/simulation/TASK_07.md) kapsam ve komutlar vardır. Main şu anda yalnızca proje başlığını yazdırır; tam sipariş, planlama ve onay akışları henüz uygulanmış değildir.
+Proje henüz temel hazırlık aşamasındadır. Ortak veri modelleri, KitchenService sözleşmesi, paket iskeleti ve başlangıç testleri mevcuttur. Üye 3'ün ilk parçası olarak altı hazır senaryo, salt okunur etki analizi ve senaryoya özel müdahale yönlendirmeleri bağımsız konsol menüsünde çalışır; [senaryo rehberinde](docs/simulation/SCENARIOS.md) kapsam ve komutlar vardır. Main şu anda yalnızca proje başlığını yazdırır; tam sipariş, planlama ve onay akışları henüz uygulanmış değildir.
 
 **Kodlamadan önce [proje geliştirme rehberini](docs/PROJECT_GUIDE.md) okuyun.** Bu belge ürün kapsamını, üç modülün sınırlarını, süre/fiyat/durum kurallarını, P0 ortak sözleşme revizyonunu, iki planlama algoritmasını, sayısal demo verisini ve kabul ölçütlerini belirler.
 
