@@ -2,7 +2,7 @@
 
 Restaurant Ordering and Kitchen Management System | Karar sürümü: 1 | 27 Kasım 2026
 
-> Bu belge geliştirme için tasarım sözleşmesidir. İlk kodlanan Üye 3 senaryo/etki analizi parçasının durumu [görev 07 notunda](simulation/TASK_07.md) izlenir. Aşağıdaki tam servisler, planlama algoritmaları, CLI akışları ve diyagramlar hedef tasarımdır; uygulanmış özellik veya tamamlanmış teslim olarak değerlendirilmez. `P0` ortak sözleşme güncellemesi, yeni alanlara ihtiyaç duyan planlama ve canlı uygulama PR'larından önce tamamlanmalıdır. Mevcut DTO'larla yapılabilen bağımsız ilk parçalarda eksik P0 alanları kullanılmaz veya kopya DTO ile aşılmaz.
+> Bu belge geliştirme için tasarım sözleşmesidir. Üye 3 ilerlemesi [görev 07](simulation/TASK_07.md) ve [süre hesabı](simulation/DURATION_ESTIMATES.md) notlarında izlenir. Senaryo seçimi, etki analizi ve normal/senaryolu FIFO tahmini çalışır; tam uygulama, iki kurtarma Strategy'si ve onaylı canlı uygulama henüz tamamlanmış değildir. P0'nun süre hesabı için gerekli snapshot alanları bu görevde eklenmiştir; kurtarma planı ve diğer ortak kuralları aşağıda ayrı izlenir. Eksik ortak alanlar kopya DTO veya sessiz varsayımlarla aşılmaz.
 
 ## 1. Ürün ve kapsam
 
@@ -56,18 +56,18 @@ Bu mimari hedefidir. Yeni servisler önce kendi modüllerinde uygulanır; yalnı
 
 ### P0: mevcut sözleşmede uygulanacak küçük, ortak revizyon
 
-Bu alanlar mevcut kodda henüz yoktur. Bu alanları gerektiren modül parçaları başlamadan, tek PR ile modeller/Javadoc/test fixture'ları birlikte güncellenir. Eski constructor kullanan testler de aynı PR'da taşınır; farklı sürüm DTO'larla paralel geliştirme yapılmaz. Mevcut snapshot alanlarıyla çalışan salt okunur ilk etki analizi bu geçişi beklemeden ayrı test edilebilir.
+Snapshot zamanlama alanları bu görev branch'inde kod/test/fixture'larla birlikte güncellenmiştir; ortak değişiklikler ekip incelemesine taslak PR ile sunulur. RecoveryPlan ve sipariş kuralları gibi kalan P0 işleri aşağıda ayrıca belirtilir. Diğer üyeler yeni imzaları birlikte almalıdır; farklı DTO sürümleriyle entegrasyon yapılmaz. Ayrıntılı geçiş kuralları [süre hesabı notundadır](simulation/DURATION_ESTIMATES.md).
 
-| Model | Eklenecek alan / doğrulanacak kural | Gereği |
+| Model | Alan / kural | Durum |
 |---|---|---|
-| KitchenSnapshot | `long revision`, `int simulatedMinute`; ikisi de negatif olamaz | Planın hangi canlı durumdan üretildiğini belirlemek |
-| StationSnapshot | `int outageRemainingMinutes`, `List<KitchenTaskSnapshot> readyTasks` | Kesinti süresini ve aynı masanın önceden hazır ürünlerini kaybetmemek |
-| KitchenTaskSnapshot | `Integer readyAtMinute`; READY için mevcut mantıksal saati aşmayan değer, diğer durumlarda null | Daha önce hazır olmuş yemeğin masa içi bekleme farkını hesaplamak |
-| RecoveryPlan | `long sourceRevision`, `DisruptionScenario scenario` | Eski planı reddetmek ve onaylanan senaryoyu plana bağlamak |
-| Order / OrderItem | Fiyat, adet/süre, istasyon ve değişmez ürün kuralları | İki ayrı doğru bilgi oluşmasını önlemek |
-| DisruptionScenario / RecoveryPlan | Double.isFinite; çarpan >= 1, ortalama >= 0; map süreleri >= 0, masa no > 0 | NaN/sonsuz ve tutarsız metrikleri engellemek |
+| KitchenSnapshot | `long revision`, `int simulatedMinute`; negatif olamaz | Süre hesabı branch'inde eklendi |
+| StationSnapshot | `int outageRemainingMinutes`, `List<KitchenTaskSnapshot> readyTasks`; liste/durum/kapasite doğrulaması | Süre hesabı branch'inde eklendi |
+| KitchenTaskSnapshot | `Integer readyAtMinute`; READY için geçerli geçmiş zaman, diğer durumlarda null | Süre hesabı branch'inde eklendi |
+| DisruptionScenario | Double.isFinite ve çarpan >= 1 | Ortak constructor'da doğrulanıyor |
+| RecoveryPlan | `long sourceRevision`, `DisruptionScenario scenario`; metrik/plan tutarlılığı | Sonraki kurtarma planı görevinde bekliyor |
+| Order / OrderItem | Fiyat, adet/süre, istasyon ve değişmez ürün kuralları | Ortak sipariş revizyonu bekliyor |
 
-`operational`, `outageRemainingMinutes == 0` ile tutarlı tutulur. Başlanmamış iş QUEUED veya DELAYED listesinde, başlamış iş IN_PROGRESS listesinde, tamamlanmış ama henüz teslim edilmemiş iş readyTasks içindedir. READY kalanı 0'dır; diğer işlerin kalanı pozitiftir. Teslim/iptal edilen siparişin görevleri planlama snapshot'ından çıkarılır; sipariş durumu sorgulanabilir kalır.
+`operational`, `outageRemainingMinutes == 0` ile tutarlı tutulur. Başlanmamış iş QUEUED veya DELAYED listesinde, başlamış iş IN_PROGRESS listesinde, tamamlanmış ama henüz teslim edilmemiş iş readyTasks içindedir. READY kalanı 0'dır. Bekleyen işin kalanı pozitiftir; IN_PROGRESS kalan süre 0, MarkReady komutunu bekleyen tamamlanmış hazırlık olabilir ve yeni kesintiyle tekrar gecikmez. Teslim/iptal edilen siparişin görevlerini planlama snapshot'ından çıkarma sorumluluğu mutfak modülündedir.
 
 Common'a `KitchenOperationException` ve İngilizce hata kodları eklenir: `DUPLICATE_ORDER`, `UNKNOWN_ORDER`, `UNKNOWN_TASK`, `INVALID_TRANSITION`, `STATION_UNAVAILABLE`, `INVALID_PLAN`, `STALE_PLAN`, `PLAN_NOT_APPROVED`, `PLAN_ALREADY_APPLIED`. Mesajı CLI anlaşılır biçimde gösterir. Yapısal constructor hatalarında IllegalArgumentException kullanılabilir; beklenen kullanıcı hatasında uygulama kapanmaz.
 
@@ -88,7 +88,7 @@ Başlatma yalnızca çalışan istasyondaki sıradaki bekleyen görev ve boş ka
 
 ## 5. Prova, süre hesabı ve stratejiler
 
-Sunum için beş istasyona dağılan altı hazır kesinti/yavaşlama/birleşik senaryo ve senaryoya özel müdahale yönlendirmesi [senaryo rehberinde](simulation/SCENARIOS.md) tanımlıdır. Bağımsız CLI şu an seçim, etki analizi ve önerileri gösterir; aşağıdaki süre hesabı, Strategy karşılaştırması ve canlı uygulama hedef tasarımdır.
+Sunum için beş istasyona dağılan altı hazır kesinti/yavaşlama/birleşik senaryo [senaryo rehberinde](simulation/SCENARIOS.md) tanımlıdır. CLI seçim, etki analizi, normal/senaryolu FIFO tamamlanma ve gecikme tahminlerini gösterir. [DurationEstimator](simulation/DURATION_ESTIMATES.md) uygulanmıştır. İki Strategy ile yeniden sıralama ve canlı uygulama sonraki hedeflerdir.
 
 DisruptionScenario, snapshot anında başlayan ek kesintiyi ve hedef istasyondaki mevcut bitmemiş işlerin süre çarpanını belirtir. `outageMinutes >= 0`, sonlu `loadMultiplier >= 1` olmalıdır; 0 dakika / 1 çarpan geçerli etkisiz senaryodur. Yeni süre `ceil(remainingMinutes * loadMultiplier)` olur; her senaryo uygulamasında bir kez hesaplanır. Bu çarpan gelecekte verilecek siparişlere otomatik uygulanmaz. Mevcut kesinti ile yeni kesinti aynı anda başladığından toplam kapalı süre toplanmaz, `max(outageRemainingMinutes, outageMinutes)` alınır.
 

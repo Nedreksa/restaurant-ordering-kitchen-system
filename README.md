@@ -6,7 +6,7 @@ Projenin ayırt edici özelliği **Prova ve Kurtarma Modu**: yönetici canlı mu
 
 ## Geliştirme durumu ve başlangıç rehberi
 
-Proje henüz temel hazırlık aşamasındadır. Ortak veri modelleri, KitchenService sözleşmesi, paket iskeleti ve başlangıç testleri mevcuttur. Üye 3'ün ilk parçası olarak altı hazır senaryo, salt okunur etki analizi ve senaryoya özel müdahale yönlendirmeleri bağımsız konsol menüsünde çalışır; [senaryo rehberinde](docs/simulation/SCENARIOS.md) kapsam ve komutlar vardır. Main şu anda yalnızca proje başlığını yazdırır; tam sipariş, planlama ve onay akışları henüz uygulanmış değildir.
+Proje geliştirme aşamasındadır. Üye 3'ün altı hazır senaryosu, salt okunur etki analizi, normal/senaryolu FIFO süre tahmini ve müdahale yönlendirmeleri bağımsız konsol menüsünde çalışır. [Senaryo rehberi](docs/simulation/SCENARIOS.md) ve [süre hesabı/model geçişi](docs/simulation/DURATION_ESTIMATES.md) notlarında komutlar ve sınırlar bulunur. Main şu anda yalnızca proje başlığını yazdırır; tam sipariş, iki kurtarma Strategy'si ve onaylı canlı uygulama henüz tamamlanmış değildir.
 
 **Kodlamadan önce [proje geliştirme rehberini](docs/PROJECT_GUIDE.md) okuyun.** Bu belge ürün kapsamını, üç modülün sınırlarını, süre/fiyat/durum kurallarını, P0 ortak sözleşme revizyonunu, iki planlama algoritmasını, sayısal demo verisini ve kabul ölçütlerini belirler.
 
@@ -60,7 +60,7 @@ BUILD SUCCESS derleme/test sonucudur; tüm hedef özelliklerin tamamlandığın�
 - Modül dalları: `feature/uye1-ordering`, `feature/uye2-kitchen`, `feature/uye3-simulation`; kısa iş dalları bu alan adlarını temel alabilir.
 - Herkes kendi modül paketinde ve ilgili testlerinde çalışır. Başka modülün somut sınıfına bağımlılık kurulmaz.
 - `common`, `app` ve ortak doküman değişiklikleri aynı anda çakışacak biçimde yapılmaz; ekip koordinasyonuyla ayrı PR açılır. Common sözleşmesi ekipçe değerlendirilmeden değiştirilmez.
-- Planlama ve canlı plan uygulamasına başlamadan rehberdeki P0 ortak model revizyonu tamamlanır. Mevcut DTO'larla yapılabilen senaryo/etki analizi gibi bağımsız ilk parçalar, P0 alanları varmış gibi davranmadan ilerleyebilir. Test fixture/stub'larıyla modüller paralel çalışır.
+- P0 snapshot zamanlama revizyonu bu görevde eklendi; ortak constructor değişiklikleri ekipçe birlikte alınmalıdır. RecoveryPlan ve sipariş kuralları için kalan P0 işleri ilgili özelliklerden önce tamamlanır. Test fixture/stub'larıyla modüller paralel çalışır.
 
 Yeni özellik dalı:
 

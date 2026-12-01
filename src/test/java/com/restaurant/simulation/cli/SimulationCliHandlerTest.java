@@ -34,6 +34,8 @@ class SimulationCliHandlerTest {
         }
         assertEquals(DemoKitchenSnapshots.presentationExample(), snapshot);
         assertTrue(output.contains("canlı kuyruğu değiştirmez"));
+        assertTrue(output.contains("ORD-1 | 8 dk | 13 dk | +5 dk"));
+        assertTrue(output.contains("Ortalama kalan tamamlanma: 8.60 -> 10.60 dk"));
     }
 
     @Test
@@ -93,7 +95,7 @@ class SimulationCliHandlerTest {
     }
 
     private KitchenSnapshot emptyKitchen() {
-        return new KitchenSnapshot(LocalDateTime.of(2026, 11, 27, 12, 0), Map.of());
+        return new KitchenSnapshot(LocalDateTime.of(2026, 11, 27, 12, 0), Map.of(), 0, 0);
     }
 
     private String run(String commands, Supplier<KitchenSnapshot> snapshots) {

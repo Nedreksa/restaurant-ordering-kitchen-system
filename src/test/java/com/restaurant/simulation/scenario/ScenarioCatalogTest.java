@@ -45,9 +45,9 @@ class ScenarioCatalogTest {
     }
 
     @Test
-    void protectsBoundaryAgainstInvalidScenariosBuiltOutsideCatalog() {
-        var invalid = new DisruptionScenario("X", "Test", StationType.FRYER, 5, Double.NaN, "");
-        assertThrows(IllegalArgumentException.class, () -> ScenarioCatalog.validate(invalid));
+    void sharedScenarioRejectsNonFiniteValuesEvenOutsideCatalog() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new DisruptionScenario("X", "Test", StationType.FRYER, 5, Double.NaN, ""));
     }
 
     @Test
