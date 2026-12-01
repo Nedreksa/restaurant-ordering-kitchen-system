@@ -2,7 +2,7 @@
 
 Restaurant Ordering and Kitchen Management System | Karar sürümü: 1 | 27 Kasım 2026
 
-> Bu belge geliştirmeye başlamadan önce kullanılacak tasarım sözleşmesidir. Mevcut `dev` dalında proje iskeleti, ortak DTO'lar ve dört sözleşme testi vardır. Aşağıdaki servisler, algoritmalar, CLI akışları ve diyagramlar hedef tasarımdır; uygulanmış özellik veya tamamlanmış teslim olarak değerlendirilmez. `P0` ortak sözleşme güncellemesi ilk modül PR'larından önce tamamlanmalıdır.
+> Bu belge geliştirme için tasarım sözleşmesidir. İlk kodlanan Üye 3 senaryo/etki analizi parçasının durumu [görev 07 notunda](simulation/TASK_07.md) izlenir. Aşağıdaki tam servisler, planlama algoritmaları, CLI akışları ve diyagramlar hedef tasarımdır; uygulanmış özellik veya tamamlanmış teslim olarak değerlendirilmez. `P0` ortak sözleşme güncellemesi, yeni alanlara ihtiyaç duyan planlama ve canlı uygulama PR'larından önce tamamlanmalıdır. Mevcut DTO'larla yapılabilen bağımsız ilk parçalarda eksik P0 alanları kullanılmaz veya kopya DTO ile aşılmaz.
 
 ## 1. Ürün ve kapsam
 
@@ -56,7 +56,7 @@ Bu mimari hedefidir. Yeni servisler önce kendi modüllerinde uygulanır; yalnı
 
 ### P0: mevcut sözleşmede uygulanacak küçük, ortak revizyon
 
-Bu alanlar mevcut kodda henüz yoktur. Ortak modelleri kullanan üç modül başlamadan, tek PR ile modeller/Javadoc/test fixture'ları birlikte güncellenir. Eski constructor kullanan testler de aynı PR'da taşınır; farklı sürüm DTO'larla paralel geliştirme yapılmaz.
+Bu alanlar mevcut kodda henüz yoktur. Bu alanları gerektiren modül parçaları başlamadan, tek PR ile modeller/Javadoc/test fixture'ları birlikte güncellenir. Eski constructor kullanan testler de aynı PR'da taşınır; farklı sürüm DTO'larla paralel geliştirme yapılmaz. Mevcut snapshot alanlarıyla çalışan salt okunur ilk etki analizi bu geçişi beklemeden ayrı test edilebilir.
 
 | Model | Eklenecek alan / doğrulanacak kural | Gereği |
 |---|---|---|
