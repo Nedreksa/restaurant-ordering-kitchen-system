@@ -64,7 +64,7 @@ Snapshot zamanlama alanları bu görev branch'inde kod/test/fixture'larla birlik
 | StationSnapshot | `int outageRemainingMinutes`, `List<KitchenTaskSnapshot> readyTasks`; liste/durum/kapasite doğrulaması | Süre hesabı branch'inde eklendi |
 | KitchenTaskSnapshot | `Integer readyAtMinute`; READY için geçerli geçmiş zaman, diğer durumlarda null | Süre hesabı branch'inde eklendi |
 | DisruptionScenario | Double.isFinite ve çarpan >= 1 | Ortak constructor'da doğrulanıyor |
-| RecoveryPlan | `long sourceRevision`, `DisruptionScenario scenario`; metrik/plan tutarlılığı | Sonraki kurtarma planı görevinde bekliyor |
+| RecoveryPlan | `long sourceRevision`, `DisruptionScenario scenario`; metrik/plan tutarlılığı | `feature/uye3-08-plan-contracts` dalında eklendi |
 | Order / OrderItem | Fiyat, adet/süre, istasyon ve değişmez ürün kuralları | Ortak sipariş revizyonu bekliyor |
 
 `operational`, `outageRemainingMinutes == 0` ile tutarlı tutulur. Başlanmamış iş QUEUED veya DELAYED listesinde, başlamış iş IN_PROGRESS listesinde, tamamlanmış ama henüz teslim edilmemiş iş readyTasks içindedir. READY kalanı 0'dır. Bekleyen işin kalanı pozitiftir; IN_PROGRESS kalan süre 0, MarkReady komutunu bekleyen tamamlanmış hazırlık olabilir ve yeni kesintiyle tekrar gecikmez. Teslim/iptal edilen siparişin görevlerini planlama snapshot'ından çıkarma sorumluluğu mutfak modülündedir.
@@ -103,7 +103,7 @@ Karşılaştırmada aynı snapshot'tan dört sonuç üretilir: **normal FIFO** (
 
 Stratejiler yalnızca kuyruk sırası üretir; yapay bekletme, aktif işi bölme ve istasyon değiştirme yapmaz. Aynı sonuca varırlarsa bu açıkça gösterilir; farklı çıktı üretmek için veri oynanmaz. `OrderPriority` v1'de kaydedilir/gösterilir; sıralama garantisi değildir. Öncelikli planlama gelecekte ayrı bir Strategy olabilir.
 
-`RecoveryPlanningStrategy` yüzeyi: `String name()` ve `RecoveryPlan plan(KitchenSnapshot snapshot, DisruptionScenario scenario, ImpactReport impact)`. ImpactReport ve PlanComparisonResult simulation paketinde değişmez modellerdir. Motor stratejileri constructor ile `List<RecoveryPlanningStrategy>` olarak alır; yeni strateji için motorun koşul zinciri değiştirilmez. Süre tahmini ve metrik hesabı tek ortak simulation bileşeninden geçer.
+`RecoveryPlanningStrategy` yüzeyi: `String name()`, `String purpose()` ve `RecoveryPlan plan(KitchenSnapshot snapshot, DisruptionScenario scenario, ImpactReport impact)`. Her plan aynı snapshot revision'ını ve senaryoyu taşımalı, strateji adını eşlemeli ve `approved=false` olmalıdır. `RecoveryPlan.validateFor(...)` bu çıktıları motorun uygulama sınırında denetler. ImpactReport ve PlanComparisonResult simulation paketinde değişmez modellerdir. Motor stratejileri constructor ile `List<RecoveryPlanningStrategy>` olarak alır; yeni strateji için motorun koşul zinciri değiştirilmez. Süre tahmini ve metrik hesabı tek ortak simulation bileşeninden geçer.
 
 Metrikler: sipariş tamamlanma süresi, o siparişin tüm bitmemiş görevlerinin en geç göreli bitişidir. `waitTimesByOrder` bu kalan süreyi taşır; `waitTimesByTable` masanın en geç sipariş bitişidir. averageWaitMinutes, bitmemiş siparişlerin tamamlanma sürelerinin aritmetik ortalamasıdır; sipariş yaşı değildir. Masa içi fark, açık siparişlerdeki ürünlerin en geç ve en erken **mutlak** hazır olma anlarının farkıdır; önceden READY olanlar readyAtMinute ile dahil edilir. maxTableSpreadMinutes bu farkların en büyüğüdür. Tek ürün farkı 0; boş mutfakta tüm toplu ölçüler 0'dır. Hesapta tam hassasiyet, ekranda iki ondalık kullanılır.
 

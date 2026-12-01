@@ -31,7 +31,7 @@ new KitchenSnapshot(capturedAt, stations, revision, simulatedMinute);
 - Yanlış istasyon, yinelenen görev kimliği ve aynı siparişin farklı masalarda görünmesi artık ortak modellerde reddedilir. READY, aktif veya bekleyen listesine karıştırılamaz.
 - DisruptionScenario artık tüm modüller için sonlu ve en az 1 çarpan zorunluluğu taşır; NaN/sonsuz doğrudan constructor'da da reddedilir.
 
-Bu geçiş tamamlanmış P0'nun zamanlama kısmıdır. RecoveryPlan kaynak sürümü/senaryosu, plan doğrulamaları ve sipariş tutarı/adet kuralları gibi kalan P0 işleri henüz tamamlanmadı; ilgili sonraki PR'larda ele alınmalıdır. Özellikle bu sürümde plan uygulama/STALE_PLAN güvenliği varmış gibi sunulmaz.
+Bu geçiş P0'nun zamanlama kısmıdır. RecoveryPlan kaynak revision'ı/senaryosu ve yapısal metrik-plan tutarlılığı sonraki Üye 3 ortak sözleşme görevinde eklenmiştir. KitchenService'in bu sözleşmeyi canlı kuyruğa uygularken yapacağı tam görev kümesi, kapasite, eski revision ve atomik kayıt doğrulamaları hâlâ plan uygulama işinin kapsamındadır; bu belgede uygulanmış gibi sunulmaz. Sipariş tutarı/adet kuralları ayrı ortak sipariş işidir.
 
 ## Hesap kuralları
 

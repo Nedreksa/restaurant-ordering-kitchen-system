@@ -3,7 +3,8 @@ package com.restaurant.common;
 import java.util.Objects;
 
 /**
- * Kurtarma planı kapsamında yeniden sıralanan tekil bir mutfak görevinin zamanlama bilgisi.
+ * Snapshot anına göre göreli zamanlarla, kurtarma planında yeniden sıralanan
+ * tek bir bekleyen mutfak görevinin zamanlaması.
  */
 public record PlannedTaskEntry(
         String taskId,
@@ -15,12 +16,8 @@ public record PlannedTaskEntry(
         int estimatedEndMinute
 ) {
     public PlannedTaskEntry {
-        if (taskId == null || taskId.isBlank()) {
-            throw new IllegalArgumentException("taskId boş olamaz.");
-        }
-        if (orderId == null || orderId.isBlank()) {
-            throw new IllegalArgumentException("orderId boş olamaz.");
-        }
+        taskId = required(taskId, "taskId");
+        orderId = required(orderId, "orderId");
         if (tableNumber <= 0) {
             throw new IllegalArgumentException("tableNumber pozitif olmalıdır.");
         }
@@ -31,5 +28,12 @@ public record PlannedTaskEntry(
         if (estimatedStartMinute < 0 || estimatedEndMinute < estimatedStartMinute) {
             throw new IllegalArgumentException("Tahmini başlangıç/bitiş dakikaları geçersiz.");
         }
+    }
+
+    private static String required(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(fieldName + " boş olamaz.");
+        }
+        return value.strip();
     }
 }

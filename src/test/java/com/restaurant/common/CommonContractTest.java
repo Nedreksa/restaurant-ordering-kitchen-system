@@ -75,8 +75,12 @@ class CommonContractTest {
     @Test
     void recoveryPlanApproveReturnsApprovedCopyWithoutMutatingOriginal() {
         PlannedTaskEntry entry = new PlannedTaskEntry("TASK-1", "ORD-1", 5, StationType.FRYER, 0, 5, 11);
+        DisruptionScenario scenario = new DisruptionScenario(
+                "FRYER-OUTAGE", "Fritöz kesintisi", StationType.FRYER, 5, 1.0, "Test");
         RecoveryPlan draft = new RecoveryPlan(
                 "PLAN-1",
+                0,
+                scenario,
                 "TableSync",
                 "Masa bekleme farkını 4 dakika azaltır.",
                 List.of("ORD-1"),
