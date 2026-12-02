@@ -88,7 +88,7 @@ Başlatma yalnızca çalışan istasyondaki sıradaki bekleyen görev ve boş ka
 
 ## 5. Prova, süre hesabı ve stratejiler
 
-Sunum için beş istasyona dağılan altı hazır kesinti/yavaşlama/birleşik senaryo [senaryo rehberinde](simulation/SCENARIOS.md) tanımlıdır. CLI seçim, etki analizi, normal/senaryolu FIFO tamamlanma ve gecikme tahminlerini gösterir. [DurationEstimator](simulation/DURATION_ESTIMATES.md) uygulanmıştır. İki Strategy ile yeniden sıralama ve canlı uygulama sonraki hedeflerdir.
+Sunum için beş istasyona dağılan altı hazır kesinti/yavaşlama/birleşik senaryo [senaryo rehberinde](simulation/SCENARIOS.md) tanımlıdır. CLI seçim, etki analizi ve normal/senaryolu FIFO tahminlerini gösterir. [DurationEstimator](simulation/DURATION_ESTIMATES.md), masa senkronizasyonu ve kısa iş önceliklendirme Strategy'leri uygulanmıştır. Aynı snapshot ve senaryo için sonuçları karşılaştırma, CLI entegrasyonu ve onaylı canlı uygulama sonraki hedeflerdir.
 
 DisruptionScenario, snapshot anında başlayan ek kesintiyi ve hedef istasyondaki mevcut bitmemiş işlerin süre çarpanını belirtir. `outageMinutes >= 0`, sonlu `loadMultiplier >= 1` olmalıdır; 0 dakika / 1 çarpan geçerli etkisiz senaryodur. Yeni süre `ceil(remainingMinutes * loadMultiplier)` olur; her senaryo uygulamasında bir kez hesaplanır. Bu çarpan gelecekte verilecek siparişlere otomatik uygulanmaz. Mevcut kesinti ile yeni kesinti aynı anda başladığından toplam kapalı süre toplanmaz, `max(outageRemainingMinutes, outageMinutes)` alınır. `TableSyncRecoveryStrategy` her istasyondaki bitişik bekleyen görevleri takas ederek en büyük masa içi hazır olma farkını, sonra ortalama beklemeyi, sonra son bitişi sözlük sırasıyla düşürür; 50 iyileştirme turuyla sınırlı deterministik yerel aramadır. Aktif işler ve istasyon atamaları değişmez.
 
@@ -100,6 +100,8 @@ Karşılaştırmada aynı snapshot'tan dört sonuç üretilir: **normal FIFO** (
 |---|---|---|
 | LoadBalancingRecoveryStrategy | Her istasyonda bekleyen işleri hesaplanan süreye göre kısa iş önce sıralar; eşitlikte eski sıra ve taskId. Aktif işler sabittir. | Kısa işleri hızlandırabilir; uzun sipariş ve masa içi fark büyüyebilir. İstasyonlar arası fiziksel yük aktarmaz. |
 | TableSyncRecoveryStrategy | Senaryolu FIFO'dan başlar. Her adımda her istasyon kuyruğundaki bitişik iki bekleyen işi takas eden adayları değerlendirir. Önce en büyük masa içi hazır olma farkını, sonra ortalama sipariş tamamlanma süresini, sonra son bitişi azaltan adayı seçer. Eşit adayda sabit görev kimliği sırası kullanılır. Üç ölçütün sözlük sıralamasında kesin iyileşme yoksa durur; en çok 50 tur (adlandırılmış sabit) çalışır. | Yerel arama yöntemidir; küresel optimum garantisi yoktur. Farkı azaltırken ortalama süreyi artıran bir adım seçebilir. |
+
+`LoadBalancingRecoveryStrategy` ve `TableSyncRecoveryStrategy` aynı değişmez snapshot'tan tahmin üretir; ikisi de canlı kuyruğu değiştirmez ve `approved=false` plan döndürür. Load balancing plan gerekçesi kendi ölçülen etkisini aksaklıkta FIFO ile kıyaslar; masa farkı kötüleşirse bunu da açıkça yazar. İki stratejinin uygulama ve karşılaştırma kapsamı [strateji görev notunda](simulation/TASK_08.md) izlenir.
 
 Stratejiler yalnızca kuyruk sırası üretir; yapay bekletme, aktif işi bölme ve istasyon değiştirme yapmaz. Aynı sonuca varırlarsa bu açıkça gösterilir; farklı çıktı üretmek için veri oynanmaz. `OrderPriority` v1'de kaydedilir/gösterilir; sıralama garantisi değildir. Öncelikli planlama gelecekte ayrı bir Strategy olabilir.
 
