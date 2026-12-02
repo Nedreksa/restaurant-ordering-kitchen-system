@@ -2,32 +2,50 @@ package com.restaurant.simulation.cli;
 
 import com.restaurant.common.KitchenSnapshot;
 import com.restaurant.common.KitchenTaskSnapshot;
-import com.restaurant.simulation.analyzer.ImpactAnalyzer;
-import com.restaurant.simulation.analyzer.DisruptionImpactEstimator;
-import com.restaurant.simulation.analyzer.DisruptionComparison;
+import com.restaurant.common.PlannedTaskEntry;
+import com.restaurant.common.StationType;
+import com.restaurant.simulation.engine.PlanComparisonResult;
+import com.restaurant.simulation.engine.RecoverySimulationEngine;
+import com.restaurant.simulation.engine.StrategyComparison;
 import com.restaurant.simulation.scenario.ScenarioCatalog;
 import com.restaurant.simulation.scenario.ScenarioExample;
+import com.restaurant.simulation.strategy.LoadBalancingRecoveryStrategy;
+import com.restaurant.simulation.strategy.RecoveryPlanningStrategy;
+import com.restaurant.simulation.strategy.TableSyncRecoveryStrategy;
 
 import java.io.PrintStream;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Scanner;
+import java.util.TreeMap;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
-/** Read-only scenario selection and response guidance; never applies a kitchen plan. */
+/** Read-only rehearsal menu for comparing disruption and recovery strategies. */
 public final class SimulationCliHandler {
     private final Supplier<KitchenSnapshot> snapshots;
-    private final ImpactAnalyzer analyzer = new ImpactAnalyzer();
-    private final DisruptionImpactEstimator impactEstimator = new DisruptionImpactEstimator();
+    private final RecoverySimulationEngine simulationEngine;
     private final List<ScenarioExample> examples = ScenarioCatalog.examples();
 
-    /**
-     * Main can pass kitchenService::createSnapshot; the standalone demo passes a
-     * fixture supplier. The handler can read snapshots but cannot mutate the service.
-     */
+    /** Uses the two shipped recovery strategies for the standalone demo. */
     public SimulationCliHandler(Supplier<KitchenSnapshot> snapshots) {
+        this(snapshots, List.of(new TableSyncRecoveryStrategy(), new LoadBalancingRecoveryStrategy()));
+    }
+
+    /** Allows callers to supply the strategies available in their application composition. */
+    public SimulationCliHandler(Supplier<KitchenSnapshot> snapshots,
+                                 List<RecoveryPlanningStrategy> strategies) {
+        this(snapshots, new RecoverySimulationEngine(strategies));
+    }
+
+    /** Allows dependency injection of a configured simulation engine. */
+    public SimulationCliHandler(Supplier<KitchenSnapshot> snapshots,
+                                 RecoverySimulationEngine simulationEngine) {
         this.snapshots = Objects.requireNonNull(snapshots, "Snapshot sağlayıcısı null olamaz.");
+        this.simulationEngine = Objects.requireNonNull(simulationEngine, "simulationEngine null olamaz.");
     }
 
     /** Runs until 0 or end-of-input. The caller owns and closes both streams. */
@@ -55,14 +73,15 @@ public final class SimulationCliHandler {
             }
             try {
                 printAnalysis(examples.get(choice - 1), output);
-            } catch (IllegalArgumentException invalidSnapshot) {
-                output.println("Prova oluşturulamadı: " + invalidSnapshot.getMessage());
+            } catch (IllegalArgumentException | ArithmeticException invalidRehearsal) {
+                output.println("Prova oluşturulamadı: " + invalidRehearsal.getMessage());
+                output.println("Bu menü canlı mutfağa yazmaz; güncel durumla yeniden deneyin.");
             }
         }
     }
 
     private void printMenu(PrintStream output) {
-        output.println("\nPROVA VE AKSAKLIK SENARYOLARI");
+        output.println("\nPROVA VE KURTARMA PLANI KARŞILAŞTIRMASI");
         for (int i = 0; i < examples.size(); i++) {
             output.println((i + 1) + ") " + examples.get(i).scenario().name());
         }
@@ -71,19 +90,21 @@ public final class SimulationCliHandler {
     }
 
     private void printAnalysis(ScenarioExample example, PrintStream output) {
-        var snapshot = snapshots.get();
-        var report = analyzer.analyze(snapshot, example.scenario());
-        var comparison = impactEstimator.compare(snapshot, example.scenario());
-        output.println("\nSENARYO: " + example.scenario().name());
+        KitchenSnapshot snapshot = Objects.requireNonNull(snapshots.get(), "Snapshot sağlayıcısı null döndü.");
+        PlanComparisonResult result = simulationEngine.compare(snapshot, example.scenario());
+        var report = result.impactReport();
+
+        output.println("\nSENARYO: " + result.scenario().name());
         output.println("Sorun: " + example.problem());
         output.printf(Locale.ROOT, "İstasyon: %s | Örnek kesinti: %d dk | Süre çarpanı: %.2f%n",
-                example.scenario().targetStation(), example.scenario().outageMinutes(),
-                example.scenario().loadMultiplier());
+                result.scenario().targetStation(), result.scenario().outageMinutes(), result.scenario().loadMultiplier());
         output.println("Model varsayımı: " + example.modelAssumption());
+        output.println("Snapshot revision: " + result.sourceSnapshot().revision());
         printTasks("Doğrudan etki adayları", report.directlyAffectedTasks(), output);
         printTasks("Aynı masa/siparişin diğer işleri", report.relatedTasks(), output);
         printTasks("Etkilenmeyen hazırlık işleri", report.unaffectedTasks(), output);
-        printEstimates(comparison, output);
+        printEstimates(result, output);
+        printStrategies(result, output);
         if (report.hasImpact()) {
             output.println("Etkilenen masalar: " + report.affectedTableNumbers());
             output.println("Önerilen ilk adım: " + example.immediateAction());
@@ -93,29 +114,66 @@ public final class SimulationCliHandler {
             output.println("Bu görüntüde hedef istasyonda etkilenecek hazırlık işi yok.");
             output.println("Önerilen ilk adım: Canlı kuyruğa müdahale etme; yeni durum oluşursa yeniden prova yap.");
         }
-        output.println("Bu prova tahmin ve öneri sunar; canlı kuyruğu değiştirmez.");
+        output.println("Bu prova salt okunurdur; planlar onaysızdır ve canlı kuyruk değiştirilmez.");
     }
 
-    private void printEstimates(DisruptionComparison comparison, PrintStream output) {
-        output.println("Tahmini sipariş tamamlanması: şu andan sonra kalan dakika (FIFO sıra korunur).");
-        output.println("Etki adayı olmak, siparişin mutlaka geciktiği anlamına gelmez; en geç biten ürün belirleyicidir.");
-        output.println("Sipariş | Mevcut FIFO | Senaryolu FIFO | Ek gecikme");
-        var delays = comparison.delayMinutesByOrder();
-        for (var id : comparison.baseline().waitTimesByOrder().keySet().stream().sorted().toList()) {
-            output.printf(Locale.ROOT, "%s | %d dk | %d dk | %+d dk%n", id,
-                    comparison.baseline().waitTimesByOrder().get(id),
-                    comparison.disrupted().waitTimesByOrder().get(id), delays.get(id));
+    private void printEstimates(PlanComparisonResult result, PrintStream output) {
+        output.println("\nFIFO KARŞILAŞTIRMASI");
+        output.println("Tahminler snapshot anından sonraki kalan tamamlanma dakikalarıdır; FIFO sırası korunur.");
+        output.println("Sipariş | Normal FIFO | Aksaklıkta FIFO | Ek gecikme");
+        for (String orderId : result.normalFifo().waitTimesByOrder().keySet().stream().sorted().toList()) {
+            int normal = result.normalFifo().waitTimesByOrder().get(orderId);
+            int disrupted = result.disruptedFifo().waitTimesByOrder().get(orderId);
+            output.printf("%s | %d dk | %d dk | %+d dk%n", orderId, normal, disrupted,
+                    Math.subtractExact(disrupted, normal));
         }
         output.printf(Locale.ROOT, "Ortalama kalan tamamlanma: %.2f -> %.2f dk%n",
-                comparison.baseline().averageWaitMinutes(), comparison.disrupted().averageWaitMinutes());
+                result.normalFifo().averageWaitMinutes(), result.disruptedFifo().averageWaitMinutes());
         output.printf("En büyük masa içi hazır olma farkı: %d -> %d dk%n",
-                comparison.baseline().maxTableSpreadMinutes(), comparison.disrupted().maxTableSpreadMinutes());
-        output.println("Tahmin; hazır işler alınır alınmaz sıradaki hazırlığın başladığını varsayar. Hazır ürünlerin geçmişi masa farkına dahildir.");
+                result.normalFifo().maxTableSpreadMinutes(), result.disruptedFifo().maxTableSpreadMinutes());
+        output.printf("Son işin bitişi: %d -> %d dk%n",
+                result.normalFifo().makespanMinutes(), result.disruptedFifo().makespanMinutes());
+        output.println("Tahmin; hazır işler alınır alınmaz sıradaki hazırlığın başladığını varsayar.");
+    }
+
+    private void printStrategies(PlanComparisonResult result, PrintStream output) {
+        output.println("\nKURTARMA STRATEJİLERİ (her fark aksaklıkta FIFO'ya göredir)");
+        int index = 1;
+        for (Map.Entry<String, StrategyComparison> entry : result.strategies().entrySet()) {
+            StrategyComparison comparison = entry.getValue();
+            output.printf(Locale.ROOT,
+                    "%d) %s | ortalama bekleme %+.2f dk | masa farkı %+d dk | son bitiş %+d dk%n",
+                    index++, entry.getKey(), comparison.averageWaitChangeMinutes(),
+                    comparison.maxTableSpreadChangeMinutes(), comparison.makespanChangeMinutes());
+            output.println("   Gerekçe: " + comparison.plan().recommendationReason());
+            output.println("   Sipariş farkları (strateji − FIFO): " + comparison.orderWaitChangeMinutes());
+            output.println("   Masa farkları (strateji − FIFO): " + comparison.tableWaitChangeMinutes());
+            printQueueChanges(result.sourceSnapshot(), comparison, output);
+        }
+        output.println("Negatif fark ilgili metriğin azaldığını, pozitif fark arttığını gösterir.");
+        output.println("Ortalama bekleme ve masa senkronizasyonu farklı hedeflerdir; tek bir otomatik kazanan yoktur.");
+    }
+
+    private void printQueueChanges(KitchenSnapshot snapshot, StrategyComparison comparison, PrintStream output) {
+        Map<StationType, List<PlannedTaskEntry>> plannedByStation = comparison.plan().plannedTasks().stream()
+                .collect(Collectors.groupingBy(PlannedTaskEntry::stationType, TreeMap::new,
+                        Collectors.collectingAndThen(Collectors.toList(), tasks -> tasks.stream()
+                                .sorted(Comparator.comparingInt(PlannedTaskEntry::newQueuePosition)).toList())));
+        for (StationType station : StationType.values()) {
+            List<PlannedTaskEntry> planned = plannedByStation.getOrDefault(station, List.of());
+            if (planned.isEmpty()) {
+                continue;
+            }
+            List<String> original = snapshot.stations().get(station).queuedTasks().stream()
+                    .map(KitchenTaskSnapshot::taskId).toList();
+            List<String> reordered = planned.stream().map(PlannedTaskEntry::taskId).toList();
+            output.printf("   %s kuyruğu: %s -> %s%n", station, original, reordered);
+        }
     }
 
     private void printTasks(String label, List<KitchenTaskSnapshot> tasks, PrintStream output) {
         output.println(label + " (" + tasks.size() + "):");
-        for (var task : tasks) {
+        for (KitchenTaskSnapshot task : tasks) {
             output.printf("  %s | Masa %d | %s | %s | %s%n",
                     task.taskId(), task.tableNumber(), task.itemName(), task.stationType(), task.status());
         }
