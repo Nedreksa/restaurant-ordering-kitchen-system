@@ -1,7 +1,7 @@
 /**
  * Simulation module (member 3). Scenario creation, pure impact analysis, FIFO
- * timing estimates, the recovery-strategy contract, and TableSync recovery
- * strategy are implemented; load balancing, plan comparison, and approval
+ * timing estimates, the recovery-strategy contract, TableSync and LoadBalancing
+ * recovery strategies are implemented; strategy comparison and approval
  * integration follow later.
  */
 package com.restaurant.simulation;
