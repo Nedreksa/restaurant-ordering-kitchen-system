@@ -45,7 +45,7 @@ Bu küçük etki fixture'ında F1 aktiftir, F2 bekler ve masa 3 yalnızca salata
 
 İlk parçada toplam 25, senaryo kataloğunda 39 ve süre hesabı devamında 72 test geçti. Kapsam; etki analizi ve CLI kontrollerine ek olarak aktif işler, paralel kapasite, mevcut kesinti, yavaşlama/yuvarlama, geçmiş READY zamanları ve sayısal gecikmeyi kapsar. Demo programları ayrıca çalıştırıldı.
 
-İlk iki parça common DTO imzalarını değiştirmedi; süre hesabı parçası P0'nun snapshot/zamanlama alanlarını ekleyip tüm mevcut çağrı noktalarını taşıdı. RecoveryPlan kaynak revision'ı/senaryosu ve tutarlılık sözleşmesi `feature/uye3-08-plan-contracts` dalında ekleniyor. Concrete Strategy algoritmaları, karşılaştırma motoru ve canlı onay/uygulama henüz uygulanmadı. Ana Main hâlâ başlangıç iskeletidir.
+İlk iki parça common DTO imzalarını değiştirmedi; süre hesabı parçası P0'nun snapshot/zamanlama alanlarını ekleyip tüm mevcut çağrı noktalarını taşıdı. RecoveryPlan kaynak revision'ı/senaryosu ve tutarlılık sözleşmesi eklendi. `TableSyncRecoveryStrategy` deterministik bitişik-kuyruk aramasıyla uygulanıyor; LoadBalancing stratejisi, karşılaştırma motoru ve canlı onay/uygulama sonraki işlerdir. Ana Main hâlâ başlangıç iskeletidir.
 
 ## Branch akışı
 
