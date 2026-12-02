@@ -41,17 +41,32 @@ public final class DurationEstimator {
     /** Applies one hypothetical outage/slowdown to the remaining work in a copy. */
     public DurationEstimate estimate(KitchenSnapshot snapshot, DisruptionScenario scenario) {
         ScenarioCatalog.validate(scenario);
-        return estimate(snapshot, Optional.of(scenario));
+        return estimate(snapshot, Optional.of(scenario), Map.of());
+    }
+
+    /** Forecasts a disruption using an explicit replacement order for each station's queued tasks. */
+    public DurationEstimate estimate(KitchenSnapshot snapshot, DisruptionScenario scenario,
+                                     Map<StationType, List<String>> queuedTaskIdsByStation) {
+        ScenarioCatalog.validate(scenario);
+        Objects.requireNonNull(queuedTaskIdsByStation, "queuedTaskIdsByStation null olamaz.");
+        validateQueueOrders(snapshot, queuedTaskIdsByStation);
+        return estimate(snapshot, Optional.of(scenario), queuedTaskIdsByStation);
     }
 
     private DurationEstimate estimate(KitchenSnapshot snapshot, Optional<DisruptionScenario> scenario) {
+        return estimate(snapshot, scenario, Map.of());
+    }
+
+    private DurationEstimate estimate(KitchenSnapshot snapshot, Optional<DisruptionScenario> scenario,
+                                      Map<StationType, List<String>> queuedTaskIdsByStation) {
         Objects.requireNonNull(snapshot, "snapshot null olamaz.");
         try {
             List<TaskTiming> timings = new ArrayList<>();
             for (StationType type : StationType.values()) {
                 StationSnapshot station = snapshot.stations().get(type);
                 if (station != null) {
-                    scheduleStation(station, snapshot.simulatedMinute(), scenario, timings);
+                    scheduleStation(station, snapshot.simulatedMinute(), scenario, timings,
+                            queuedTaskIdsByStation.get(station.stationType()));
                 }
             }
             return summarize(snapshot, scenario, timings);
@@ -61,7 +76,7 @@ public final class DurationEstimator {
     }
 
     private void scheduleStation(StationSnapshot station, int now, Optional<DisruptionScenario> scenario,
-                                  List<TaskTiming> timings) {
+                                  List<TaskTiming> timings, List<String> explicitQueueOrder) {
         var disturbance = scenario.filter(value -> value.targetStation() == station.stationType());
         int availableAt = Math.max(station.outageRemainingMinutes(), disturbance.map(DisruptionScenario::outageMinutes).orElse(0));
         double multiplier = disturbance.map(DisruptionScenario::loadMultiplier).orElse(1.0);
@@ -86,7 +101,12 @@ public final class DurationEstimator {
                 slots.add(new Slot(end, slot.number()));
             }
         }
-        for (var task : station.queuedTasks().stream().sorted(POSITION_ORDER).toList()) {
+        Map<String, KitchenTaskSnapshot> queuedById = new java.util.HashMap<>();
+        station.queuedTasks().forEach(task -> queuedById.put(task.taskId(), task));
+        List<KitchenTaskSnapshot> queued = explicitQueueOrder == null
+                ? station.queuedTasks().stream().sorted(POSITION_ORDER).toList()
+                : explicitQueueOrder.stream().map(queuedById::get).toList();
+        for (var task : queued) {
             Slot slot = slots.remove();
             int end = Math.addExact(slot.availableAt(), scaledDuration(task.remainingMinutes(), multiplier));
             Math.addExact(now, end);
@@ -95,6 +115,22 @@ public final class DurationEstimator {
         }
         for (var task : station.readyTasks().stream().sorted(Comparator.comparing(KitchenTaskSnapshot::taskId)).toList()) {
             timings.add(new TaskTiming(task, null, Math.subtractExact(task.readyAtMinute(), now)));
+        }
+    }
+
+    private void validateQueueOrders(KitchenSnapshot snapshot, Map<StationType, List<String>> queueOrders) {
+        Objects.requireNonNull(snapshot, "snapshot null olamaz.");
+        if (!queueOrders.keySet().equals(snapshot.stations().keySet())) {
+            throw new IllegalArgumentException("Kuyruk sırası her snapshot istasyonu için tam olarak verilmelidir.");
+        }
+        for (var entry : snapshot.stations().entrySet()) {
+            List<String> ids = Objects.requireNonNull(queueOrders.get(entry.getKey()), "İstasyon kuyruğu null olamaz.");
+            List<String> expected = entry.getValue().queuedTasks().stream().map(KitchenTaskSnapshot::taskId).toList();
+            if (ids.size() != expected.size() || new HashSet<>(ids).size() != ids.size()
+                    || !new HashSet<>(ids).equals(new HashSet<>(expected))) {
+                throw new IllegalArgumentException("Kuyruk sırası istasyonun bekleyen görevlerini tam bir kez içermelidir: "
+                        + entry.getKey());
+            }
         }
     }
 
