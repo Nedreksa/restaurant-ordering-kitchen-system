@@ -2,7 +2,7 @@
 
 Restaurant Ordering and Kitchen Management System | Karar sürümü: 1 | 27 Kasım 2026
 
-> Bu belge geliştirme için tasarım sözleşmesidir. Üye 3 ilerlemesi [görev 07](simulation/TASK_07.md) ve [süre hesabı](simulation/DURATION_ESTIMATES.md) notlarında izlenir. Senaryo seçimi, etki analizi ve normal/senaryolu FIFO tahmini çalışır; tam uygulama, iki kurtarma Strategy'si ve onaylı canlı uygulama henüz tamamlanmış değildir. P0'nun süre hesabı için gerekli snapshot alanları bu görevde eklenmiştir; kurtarma planı ve diğer ortak kuralları aşağıda ayrı izlenir. Eksik ortak alanlar kopya DTO veya sessiz varsayımlarla aşılmaz.
+> Bu belge geliştirme için tasarım sözleşmesidir. Üye 3 ilerlemesi [görev 07](simulation/TASK_07.md), [süre hesabı](simulation/DURATION_ESTIMATES.md), [karşılaştırma CLI'ı](simulation/TASK_10.md) ve [onay akışı](simulation/TASK_11.md) notlarında izlenir. Senaryo seçimi, etki analizi, süre tahmini, iki kurtarma Strategy'si, dört yönlü karşılaştırma ve seçilmiş planı açık onayla KitchenService'e ileten handler mevcuttur. Concrete KitchenService, atomik canlı uygulama ve Main'e uçtan uca bağlantı tamamlanmalıdır. P0'nun süre hesabı için gerekli snapshot alanları eklendi; kurtarma planı ve diğer ortak kurallar aşağıda izlenir. Eksik ortak alanlar kopya DTO veya sessiz varsayımlarla aşılmaz.
 
 ## 1. Ürün ve kapsam
 
@@ -88,7 +88,7 @@ Başlatma yalnızca çalışan istasyondaki sıradaki bekleyen görev ve boş ka
 
 ## 5. Prova, süre hesabı ve stratejiler
 
-Sunum için beş istasyona dağılan altı hazır kesinti/yavaşlama/birleşik senaryo [senaryo rehberinde](simulation/SCENARIOS.md) tanımlıdır. CLI seçim, etki analizi ve normal/senaryolu FIFO tahminlerini gösterir. [DurationEstimator](simulation/DURATION_ESTIMATES.md), masa senkronizasyonu ve kısa iş önceliklendirme Strategy'leri uygulanmıştır. Aynı snapshot ve senaryo için sonuçları karşılaştırma, CLI entegrasyonu ve onaylı canlı uygulama sonraki hedeflerdir.
+Sunum için beş istasyona dağılan altı hazır kesinti/yavaşlama/birleşik senaryo [senaryo rehberinde](simulation/SCENARIOS.md) tanımlıdır. CLI seçim, etki analizi ve normal/senaryolu FIFO tahminlerini gösterir. [DurationEstimator](simulation/DURATION_ESTIMATES.md), masa senkronizasyonu ve kısa iş önceliklendirme Strategy'leri, dört yönlü karşılaştırma motoru ve salt okunur karşılaştırma CLI'ı uygulanmıştır. [U3-07 onay handler'ı](simulation/TASK_11.md) seçilmiş plan için açık seçim/onay ve `KitchenService`'e iletim kapısını sağlar. Bu handler henüz `Main`'e bağlı değildir; atomik canlı uygulama, concrete mutfak servisi ve uçtan uca CLI entegrasyonu mutfak modülüyle birlikte tamamlanmalıdır.
 
 DisruptionScenario, snapshot anında başlayan ek kesintiyi ve hedef istasyondaki mevcut bitmemiş işlerin süre çarpanını belirtir. `outageMinutes >= 0`, sonlu `loadMultiplier >= 1` olmalıdır; 0 dakika / 1 çarpan geçerli etkisiz senaryodur. Yeni süre `ceil(remainingMinutes * loadMultiplier)` olur; her senaryo uygulamasında bir kez hesaplanır. Bu çarpan gelecekte verilecek siparişlere otomatik uygulanmaz. Mevcut kesinti ile yeni kesinti aynı anda başladığından toplam kapalı süre toplanmaz, `max(outageRemainingMinutes, outageMinutes)` alınır. `TableSyncRecoveryStrategy` her istasyondaki bitişik bekleyen görevleri takas ederek en büyük masa içi hazır olma farkını, sonra ortalama beklemeyi, sonra son bitişi sözlük sırasıyla düşürür; 50 iyileştirme turuyla sınırlı deterministik yerel aramadır. Aktif işler ve istasyon atamaları değişmez.
 
