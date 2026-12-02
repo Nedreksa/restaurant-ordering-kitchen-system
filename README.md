@@ -6,7 +6,7 @@ Projenin ayırt edici özelliği **Prova ve Kurtarma Modu**: yönetici canlı mu
 
 ## Geliştirme durumu ve başlangıç rehberi
 
-Proje geliştirme aşamasındadır. Üye 3'ün altı hazır senaryosu, salt okunur etki analizi, normal/senaryolu FIFO süre tahmini ve müdahale yönlendirmeleri bağımsız konsol menüsünde çalışır. [Senaryo rehberi](docs/simulation/SCENARIOS.md) ve [süre hesabı/model geçişi](docs/simulation/DURATION_ESTIMATES.md) notlarında komutlar ve sınırlar bulunur. Main şu anda yalnızca proje başlığını yazdırır; tam sipariş, iki kurtarma Strategy'si ve onaylı canlı uygulama henüz tamamlanmış değildir.
+Proje geliştirme aşamasındadır. Üye 3'ün altı hazır senaryosu, salt okunur etki analizi, FIFO süre tahminleri, iki kurtarma Strategy'si ve aynı snapshot'ta dört yönlü plan karşılaştırması simülasyon modülündedir. `ScenarioPresentationDemo`, karşılaştırma menüsünü beş istasyonlu örnek mutfakta çalıştırır. [Senaryo rehberi](docs/simulation/SCENARIOS.md), [süre hesabı/model geçişi](docs/simulation/DURATION_ESTIMATES.md) ve [karşılaştırma CLI sözleşmesi](docs/simulation/TASK_10.md) kapsamı ve sınırları açıklar. Main şu anda yalnızca proje başlığını yazdırır; sipariş/mutfak entegrasyonu ve onaylı canlı plan uygulaması bu checkout'ta tamamlanmamıştır.
 
 **Kodlamadan önce [proje geliştirme rehberini](docs/PROJECT_GUIDE.md) okuyun.** Bu belge ürün kapsamını, üç modülün sınırlarını, süre/fiyat/durum kurallarını, P0 ortak sözleşme revizyonunu, iki planlama algoritmasını, sayısal demo verisini ve kabul ölçütlerini belirler.
 
