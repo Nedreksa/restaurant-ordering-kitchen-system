@@ -33,7 +33,7 @@ class SimulationCliHandlerTest {
             assertTrue(output.contains("Model varsayımı: " + example.modelAssumption()));
         }
         assertEquals(DemoKitchenSnapshots.presentationExample(), snapshot);
-        assertTrue(output.contains("canlı kuyruğu değiştirmez"));
+        assertTrue(output.contains("canlı kuyruk değiştirilmez"));
         assertTrue(output.contains("ORD-1 | 8 dk | 13 dk | +5 dk"));
         assertTrue(output.contains("Ortalama kalan tamamlanma: 8.60 -> 10.60 dk"));
     }
