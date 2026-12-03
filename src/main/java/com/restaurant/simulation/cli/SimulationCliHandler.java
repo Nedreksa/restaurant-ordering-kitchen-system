@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Scanner;
 import java.util.TreeMap;
 import java.util.function.Supplier;
@@ -52,10 +53,24 @@ public final class SimulationCliHandler {
     public void run(Scanner input, PrintStream output) {
         Objects.requireNonNull(input, "input null olamaz.");
         Objects.requireNonNull(output, "output null olamaz.");
+        while (runOneScenario(input, output).isPresent()) {
+            // A manager workflow can instead consume each comparison and decide
+            // whether to enter the separate, explicit approval boundary.
+        }
+    }
+
+    /**
+     * Runs the read-only menu until it produces one comparison or the manager
+     * exits/ends input. This lets an application compose rehearsal with an
+     * approval flow without giving this handler any kitchen write dependency.
+     */
+    public Optional<PlanComparisonResult> runOneScenario(Scanner input, PrintStream output) {
+        Objects.requireNonNull(input, "input null olamaz.");
+        Objects.requireNonNull(output, "output null olamaz.");
         while (true) {
             printMenu(output);
             if (!input.hasNextLine()) {
-                return;
+                return Optional.empty();
             }
             int choice;
             try {
@@ -65,15 +80,19 @@ public final class SimulationCliHandler {
                 continue;
             }
             if (choice == 0) {
-                return;
+                return Optional.empty();
             }
             if (choice < 1 || choice > examples.size()) {
                 output.println("Listeden geçerli bir numara seçin.");
                 continue;
             }
             try {
-                printAnalysis(examples.get(choice - 1), output);
-            } catch (IllegalArgumentException | ArithmeticException invalidRehearsal) {
+                ScenarioExample example = examples.get(choice - 1);
+                KitchenSnapshot snapshot = Objects.requireNonNull(snapshots.get(), "Snapshot sağlayıcısı null döndü.");
+                PlanComparisonResult result = simulationEngine.compare(snapshot, example.scenario());
+                printAnalysis(example, result, output);
+                return Optional.of(result);
+            } catch (IllegalArgumentException | ArithmeticException | IllegalStateException invalidRehearsal) {
                 output.println("Prova oluşturulamadı: " + invalidRehearsal.getMessage());
                 output.println("Bu menü canlı mutfağa yazmaz; güncel durumla yeniden deneyin.");
             }
@@ -89,9 +108,7 @@ public final class SimulationCliHandler {
         output.print("Senaryo seçin: ");
     }
 
-    private void printAnalysis(ScenarioExample example, PrintStream output) {
-        KitchenSnapshot snapshot = Objects.requireNonNull(snapshots.get(), "Snapshot sağlayıcısı null döndü.");
-        PlanComparisonResult result = simulationEngine.compare(snapshot, example.scenario());
+    private void printAnalysis(ScenarioExample example, PlanComparisonResult result, PrintStream output) {
         var report = result.impactReport();
 
         output.println("\nSENARYO: " + result.scenario().name());
