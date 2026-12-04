@@ -143,6 +143,10 @@ public final class KitchenTask {
         readyAtMinute = atMinute;
     }
 
+    void setRemainingMinutes(int minutes) {
+        remainingMinutes = minutes;
+    }
+
     private static String requireText(String value, String field) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(field + " boş olamaz.");

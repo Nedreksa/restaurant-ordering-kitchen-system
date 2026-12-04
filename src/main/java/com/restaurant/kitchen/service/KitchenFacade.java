@@ -9,6 +9,8 @@ import com.restaurant.common.OrderStatus;
 import com.restaurant.common.RecoveryPlan;
 import com.restaurant.common.StationSnapshot;
 import com.restaurant.common.StationType;
+import com.restaurant.kitchen.queue.RecoveryPlanApplier;
+import com.restaurant.kitchen.queue.RecoveryReport;
 import com.restaurant.kitchen.station.KitchenStation;
 import com.restaurant.kitchen.station.KitchenTask;
 import com.restaurant.kitchen.station.StationRouter;
@@ -18,11 +20,13 @@ import com.restaurant.kitchen.state.OrderTransition;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Canlı mutfağın tek doğruluk kaynağı ve {@link KitchenService} sözleşmesinin gerçek uygulaması.
@@ -39,6 +43,9 @@ public final class KitchenFacade implements KitchenService {
 
     private final StationRouter router;
     private final Map<String, ManagedOrder> orders = new LinkedHashMap<>();
+    private final RecoveryPlanApplier planApplier = new RecoveryPlanApplier();
+    private final Set<String> appliedPlanIds = new HashSet<>();
+    private RecoveryReport lastRecoveryReport;
     private long revision;
     private int simulatedMinute;
 
@@ -96,11 +103,13 @@ public final class KitchenFacade implements KitchenService {
     }
 
     /**
-     * Onaylı kurtarma planını uygular. Bu sürümde onay ve revision kontrolleri yapılır;
-     * kuyruğun yeniden sıralanması sonraki adımda eklenecektir.
+     * Onaylı kurtarma planını canlı mutfağa tek işlemde uygular: seçilen senaryo (kesinti ve
+     * süre çarpanı) ile yeni bekleyen sırası birlikte kaydedilir. Aktif ve hazır görevler korunur.
      *
-     * @throws KitchenOperationException PLAN_NOT_APPROVED veya STALE_PLAN
-     * @throws UnsupportedOperationException geçerli plan henüz uygulanamıyorsa
+     * <p>Kontrol sırası: onay, aynı planın tekrarı, revision, planın canlı mutfakla tutarlılığı.
+     * Herhangi bir hata canlı durumu, revision'ı ve uygulanmış plan kaydını değiştirmez.</p>
+     *
+     * @throws KitchenOperationException PLAN_NOT_APPROVED, PLAN_ALREADY_APPLIED, STALE_PLAN veya INVALID_PLAN
      */
     @Override
     public void applyRecoveryPlan(RecoveryPlan plan) {
@@ -109,13 +118,25 @@ public final class KitchenFacade implements KitchenService {
             throw new KitchenOperationException(KitchenErrorCode.PLAN_NOT_APPROVED,
                     "Plan " + plan.planId() + " yönetici onayı taşımıyor; uygulanmadı.");
         }
+        if (appliedPlanIds.contains(plan.planId())) {
+            throw new KitchenOperationException(KitchenErrorCode.PLAN_ALREADY_APPLIED,
+                    "Plan " + plan.planId() + " daha önce uygulandı; ikinci kez uygulanmaz.");
+        }
         if (plan.sourceRevision() != revision) {
             throw new KitchenOperationException(KitchenErrorCode.STALE_PLAN,
                     "Plan " + plan.planId() + " revision " + plan.sourceRevision()
                             + " için hesaplandı, mutfak şu an revision " + revision
                             + ". Provayı yeniden yapın.");
         }
-        throw new UnsupportedOperationException("Kurtarma planı uygulaması henüz eklenmedi.");
+        RecoveryReport report = planApplier.apply(plan, router);
+        appliedPlanIds.add(plan.planId());
+        lastRecoveryReport = report;
+        revision++;
+    }
+
+    /** Son başarıyla uygulanan kurtarma planının özeti; henüz plan uygulanmadıysa boş. */
+    public Optional<RecoveryReport> lastRecoveryReport() {
+        return Optional.ofNullable(lastRecoveryReport);
     }
 
     // ---- Mutfak operasyonları (Command kalıbının receiver yüzeyi) ----
