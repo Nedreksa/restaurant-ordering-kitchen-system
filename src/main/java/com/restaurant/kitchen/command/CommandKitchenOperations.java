@@ -1,15 +1,27 @@
 package com.restaurant.kitchen.command;
 
+import com.restaurant.common.KitchenService;
+import com.restaurant.common.KitchenSnapshot;
+import com.restaurant.common.Order;
+import com.restaurant.common.OrderStatus;
+import com.restaurant.common.RecoveryPlan;
 import com.restaurant.kitchen.service.KitchenFacade;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
- * {@link KitchenOperations} uygulaması: her çağrı için ilgili komutu oluşturur ve
- * {@link CommandInvoker} ile çalıştırır. Receiver {@link KitchenFacade}'dir.
+ * Komut yönlendirmeli mutfak giriş noktası. Receiver {@link KitchenFacade}'dir.
+ *
+ * <ul>
+ *   <li>{@link KitchenOperations} olarak mutfak konsolunun eylemlerini komutlara çevirir.</li>
+ *   <li>{@link KitchenService} olarak diğer modüllere sunulabilir: okuma ve sipariş kabulü doğrudan
+ *       facade'a gider; onaylı kurtarma planı {@link ApplyRecoveryPlanCommand} ile invoker
+ *       üzerinden uygulanır ve komut geçmişine yazılır.</li>
+ * </ul>
  */
-public final class CommandKitchenOperations implements KitchenOperations {
+public final class CommandKitchenOperations implements KitchenOperations, KitchenService {
 
     private final KitchenFacade kitchen;
     private final CommandInvoker invoker;
@@ -22,6 +34,8 @@ public final class CommandKitchenOperations implements KitchenOperations {
         this.kitchen = Objects.requireNonNull(kitchen, "kitchen null olamaz.");
         this.invoker = Objects.requireNonNull(invoker, "invoker null olamaz.");
     }
+
+    // ---- KitchenOperations ----
 
     @Override
     public String startTask(String taskId) {
@@ -51,5 +65,32 @@ public final class CommandKitchenOperations implements KitchenOperations {
     @Override
     public List<CommandRecord> commandHistory() {
         return invoker.history();
+    }
+
+    // ---- KitchenService ----
+
+    @Override
+    public void submitOrder(Order order) {
+        kitchen.submitOrder(order);
+    }
+
+    @Override
+    public Optional<OrderStatus> getOrderStatus(String orderId) {
+        return kitchen.getOrderStatus(orderId);
+    }
+
+    @Override
+    public KitchenSnapshot createSnapshot() {
+        return kitchen.createSnapshot();
+    }
+
+    /**
+     * Onaylı planı {@link ApplyRecoveryPlanCommand} ile uygular.
+     *
+     * @throws com.restaurant.common.KitchenOperationException plan reddedilirse (geçmişe yazıldıktan sonra)
+     */
+    @Override
+    public void applyRecoveryPlan(RecoveryPlan plan) {
+        invoker.execute(new ApplyRecoveryPlanCommand(kitchen, plan));
     }
 }

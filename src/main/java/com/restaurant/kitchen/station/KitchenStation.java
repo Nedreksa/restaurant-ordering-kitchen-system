@@ -8,7 +8,10 @@ import com.restaurant.common.StationSnapshot;
 import com.restaurant.common.StationType;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -177,6 +180,47 @@ public final class KitchenStation {
         active.removeIf(ofOrder);
         ready.removeIf(ofOrder);
         return before - taskCount();
+    }
+
+    /**
+     * Onaylı kurtarma planının bu istasyona düşen kısmını uygular: bekleyen kuyruğu yeni sıraya
+     * dizer, verilen görevlerin kalan sürelerini günceller ve gerekiyorsa kesinti başlatır.
+     *
+     * <p>Önce tüm girdiler doğrulanır, ardından değişiklik yapılır; hata durumunda istasyon
+     * değişmez. Aktif görevlerin sırası ve istasyonu korunur. Sıralama ve süre hesabı
+     * {@code queue} paketinde yapılır; bu metot yalnızca hazırlanmış sonucu kaydeder.</p>
+     *
+     * @param queueOrder          bekleyen görev kimlikleri, yeni sırasıyla; mevcut bekleyen kümenin tam permütasyonu
+     * @param newRemainingMinutes yeni kalan süreler; yalnızca bu istasyonun bekleyen veya aktif görevleri
+     * @param outageMinutes       şimdiden başlayan ek kesinti (mevcut kesintiyle toplanmaz)
+     * @throws IllegalArgumentException girdi istasyonun canlı durumuyla tutarsızsa
+     */
+    public void applyRecovery(List<String> queueOrder, Map<String, Integer> newRemainingMinutes, int outageMinutes) {
+        Objects.requireNonNull(queueOrder, "queueOrder null olamaz.");
+        Objects.requireNonNull(newRemainingMinutes, "newRemainingMinutes null olamaz.");
+        if (outageMinutes < 0) {
+            throw new IllegalArgumentException("outageMinutes negatif olamaz.");
+        }
+        Map<String, KitchenTask> pendingById = new HashMap<>();
+        queue.forEach(task -> pendingById.put(task.taskId(), task));
+        if (queueOrder.size() != pendingById.size() || !pendingById.keySet().containsAll(queueOrder)
+                || new HashSet<>(queueOrder).size() != queueOrder.size()) {
+            throw new IllegalArgumentException(stationType + " için yeni sıra bekleyen görevlerle birebir eşleşmiyor.");
+        }
+        Map<String, KitchenTask> changeable = new HashMap<>(pendingById);
+        active.forEach(task -> changeable.put(task.taskId(), task));
+        newRemainingMinutes.forEach((id, minutes) -> {
+            KitchenTask task = changeable.get(id);
+            if (task == null || minutes == null || minutes < 0 || (task.isPending() && minutes == 0)) {
+                throw new IllegalArgumentException(stationType + " için geçersiz kalan süre: " + id);
+            }
+        });
+
+        List<KitchenTask> reordered = queueOrder.stream().map(pendingById::get).toList();
+        queue.clear();
+        queue.addAll(reordered);
+        newRemainingMinutes.forEach((id, minutes) -> changeable.get(id).setRemainingMinutes(minutes));
+        startOutage(outageMinutes);
     }
 
     // ---- Okuma ----
