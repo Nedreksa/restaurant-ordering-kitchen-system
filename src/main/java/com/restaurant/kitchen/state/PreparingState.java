@@ -33,9 +33,9 @@ public final class PreparingState extends AbstractOrderState {
     @Override
     public void markReady(ManagedOrder order) {
         if (!order.allItemsReady()) {
-            throw reject(order, "hazır işaretleme", "Tüm kalemler henüz hazır değil.");
+            throw reject(order, "marking ready", "Not all items are ready yet.");
         }
-        order.transitionTo(ReadyState.INSTANCE, "Tüm kalemler hazır");
+        order.transitionTo(ReadyState.INSTANCE, "All items ready");
     }
 
     @Override
@@ -45,6 +45,6 @@ public final class PreparingState extends AbstractOrderState {
 
     @Override
     public String description() {
-        return "Sipariş hazırlanıyor.";
+        return "Order is being prepared.";
     }
 }

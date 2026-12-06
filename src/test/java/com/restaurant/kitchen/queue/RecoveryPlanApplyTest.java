@@ -195,7 +195,7 @@ class RecoveryPlanApplyTest {
         assertThrows(KitchenOperationException.class, () -> service.applyRecoveryPlan(plan));
 
         List<CommandRecord> history = service.commandHistory();
-        assertEquals("Kurtarma planını uygula: PLAN-TS", history.getFirst().description());
+        assertEquals("Apply recovery plan: PLAN-TS", history.getFirst().description());
         assertEquals(List.of(true, false), history.stream().map(CommandRecord::success).toList());
         assertEquals(KitchenErrorCode.PLAN_ALREADY_APPLIED, history.get(1).errorCode());
         assertEquals(List.of("F2", "F1", "F3"), queued(service.createSnapshot(), FRYER));

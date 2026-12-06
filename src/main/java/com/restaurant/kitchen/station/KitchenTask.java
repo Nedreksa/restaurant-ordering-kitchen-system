@@ -42,7 +42,7 @@ public final class KitchenTask {
         this.itemName = requireText(itemName, "itemName");
         this.stationType = Objects.requireNonNull(stationType, "stationType null olamaz.");
         if (totalMinutes <= 0) {
-            throw new IllegalArgumentException("Görev süresi pozitif olmalıdır.");
+            throw new IllegalArgumentException("Task duration must be positive.");
         }
         this.totalMinutes = totalMinutes;
         this.remainingMinutes = totalMinutes;
@@ -156,6 +156,6 @@ public final class KitchenTask {
 
     @Override
     public String toString() {
-        return taskId + "(" + stationType + ", " + status + ", " + remainingMinutes + " dk)";
+        return taskId + "(" + stationType + ", " + status + ", " + remainingMinutes + " min)";
     }
 }

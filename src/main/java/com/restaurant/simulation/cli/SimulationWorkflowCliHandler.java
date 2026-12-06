@@ -38,18 +38,18 @@ public final class SimulationWorkflowCliHandler {
 
             PlanComparisonResult comparison = next.get();
             if (!comparison.impactReport().hasImpact()) {
-                output.println("Bu görüntüde kurtarma planı uygulanmasını gerektiren bir etki yok.");
-                output.println("Yalnızca prova yapıldı; canlı mutfak değiştirilmedi.");
+                output.println("This snapshot has no impact that requires a recovery plan.");
+                output.println("Rehearsal only; the live kitchen was not changed.");
                 continue;
             }
 
             Boolean enterApproval = readApprovalChoice(input, output);
             if (enterApproval == null) {
-                output.println("Girdi sonlandı; canlı mutfak değiştirilmedi.");
+                output.println("Input ended; the live kitchen was not changed.");
                 return;
             }
             if (!enterApproval) {
-                output.println("Yalnızca prova yapıldı; canlı mutfak değiştirilmedi.");
+                output.println("Rehearsal only; the live kitchen was not changed.");
                 continue;
             }
 
@@ -59,7 +59,7 @@ public final class SimulationWorkflowCliHandler {
 
     private Boolean readApprovalChoice(Scanner input, PrintStream output) {
         while (true) {
-            output.print("Kurtarma planı seçip onaylama adımına geçilsin mi? (E/H): ");
+            output.print("Continue to choosing and approving a recovery plan? (Y/N): ");
             if (!input.hasNextLine()) {
                 return null;
             }
@@ -71,7 +71,7 @@ public final class SimulationWorkflowCliHandler {
                     || answer.equals("n") || answer.equals("no")) {
                 return false;
             }
-            output.println("Lütfen E (evet) veya H (hayır) girin.");
+            output.println("Please enter Y (yes) or N (no).");
         }
     }
 }

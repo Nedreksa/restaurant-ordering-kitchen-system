@@ -18,11 +18,11 @@ public final class MarkReadyCommand implements KitchenCommand {
     @Override
     public String execute() {
         kitchen.completeTask(taskId);
-        return "Görev " + taskId + " hazır.";
+        return "Task " + taskId + " is ready.";
     }
 
     @Override
     public String description() {
-        return "Görevi hazır işaretle: " + taskId;
+        return "Mark task ready: " + taskId;
     }
 }

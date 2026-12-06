@@ -45,7 +45,7 @@ public final class TableSyncRecoveryStrategy implements RecoveryPlanningStrategy
 
     @Override
     public String purpose() {
-        return "Aynı masadaki ürünlerin hazır olma zamanlarını yaklaştırır.";
+        return "Brings the ready times of items at the same table closer together.";
     }
 
     @Override
@@ -54,7 +54,7 @@ public final class TableSyncRecoveryStrategy implements RecoveryPlanningStrategy
         Objects.requireNonNull(scenario, "scenario null olamaz.");
         Objects.requireNonNull(impact, "impact null olamaz.");
         if (!scenario.equals(impact.scenario())) {
-            throw new IllegalArgumentException("Etki raporu başka bir senaryo için hesaplanmış.");
+            throw new IllegalArgumentException("The impact report was computed for another scenario.");
         }
         validateImpactBelongsToSnapshot(snapshot, impact);
 
@@ -82,11 +82,11 @@ public final class TableSyncRecoveryStrategy implements RecoveryPlanningStrategy
         }
 
         int spreadImprovement = fifo.maxTableSpreadMinutes() - current.maxTableSpreadMinutes();
-        String reason = "Aksaklıkta FIFO'daki en büyük masa içi hazır olma farkı "
-                + fifo.maxTableSpreadMinutes() + " dakikadan " + current.maxTableSpreadMinutes()
-                + " dakikaya değişti (iyileşme: " + spreadImprovement + " dakika); ortalama sipariş beklemesi "
-                + format(current.averageWaitMinutes()) + " dakika. Yalnızca bitişik bekleyen işler yeniden sıralandı; "
-                + "aktif işler ve istasyon atamaları korunur. Yerel arama küresel optimum garantisi vermez.";
+        String reason = "Under the disruption, the largest in-table ready gap with FIFO went from "
+                + fifo.maxTableSpreadMinutes() + " to " + current.maxTableSpreadMinutes()
+                + " minutes (improvement: " + spreadImprovement + " minutes); the average order wait is "
+                + format(current.averageWaitMinutes()) + " minutes. Only adjacent waiting tasks were reordered; "
+                + "active tasks and station assignments are kept. Local search does not guarantee a global optimum.";
         List<PlannedTaskEntry> tasks = plannedTasks(snapshot, order, current);
         RecoveryPlan plan = new RecoveryPlan("recovery-" + UUID.randomUUID(), snapshot.revision(), scenario,
                 name(), reason, impact.affectedOrderIds(), tasks, current.waitTimesByOrder(),
@@ -153,7 +153,7 @@ public final class TableSyncRecoveryStrategy implements RecoveryPlanningStrategy
         java.util.stream.Stream.of(impact.directlyAffectedTasks(), impact.relatedTasks(), impact.unaffectedTasks())
                 .flatMap(List::stream).forEach(task -> {
                     if (!seen.add(task.taskId()) || !task.equals(source.get(task.taskId()))) {
-                        throw new IllegalArgumentException("Etki raporu snapshot'taki görevlerle eşleşmiyor.");
+                        throw new IllegalArgumentException("The impact report does not match the tasks in the snapshot.");
                     }
                 });
     }

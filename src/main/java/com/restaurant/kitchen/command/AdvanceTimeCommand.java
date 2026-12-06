@@ -18,11 +18,11 @@ public final class AdvanceTimeCommand implements KitchenCommand {
     @Override
     public String execute() {
         kitchen.advanceMinutes(minutes);
-        return "Zaman " + minutes + " dk ilerledi; mutfak saati: " + kitchen.simulatedMinute() + ". dk.";
+        return "Time advanced " + minutes + " min; kitchen clock: minute " + kitchen.simulatedMinute() + ".";
     }
 
     @Override
     public String description() {
-        return "Zamanı ilerlet: " + minutes + " dk";
+        return "Advance time: " + minutes + " min";
     }
 }

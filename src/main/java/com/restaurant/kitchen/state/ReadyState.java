@@ -14,7 +14,7 @@ public final class ReadyState extends AbstractOrderState {
 
     @Override
     public void deliver(ManagedOrder order) {
-        order.transitionTo(DeliveredState.INSTANCE, "Sipariş teslim edildi");
+        order.transitionTo(DeliveredState.INSTANCE, "Order delivered");
     }
 
     @Override
@@ -24,6 +24,6 @@ public final class ReadyState extends AbstractOrderState {
 
     @Override
     public String description() {
-        return "Sipariş hazır, teslim bekliyor.";
+        return "Order ready, waiting for delivery.";
     }
 }

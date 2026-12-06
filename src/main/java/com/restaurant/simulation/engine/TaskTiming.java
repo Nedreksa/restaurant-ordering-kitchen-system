@@ -15,10 +15,10 @@ public record TaskTiming(KitchenTaskSnapshot task, Integer startOffsetMinutes, i
         Objects.requireNonNull(task, "task null olamaz.");
         if (task.status() == ItemStatus.READY) {
             if (startOffsetMinutes != null || endOffsetMinutes > 0) {
-                throw new IllegalArgumentException("Hazır görevin geçmiş başlangıcı uydurulamaz veya bitişi gelecekte olamaz.");
+                throw new IllegalArgumentException("A ready task cannot have an invented past start or a finish in the future.");
             }
         } else if (startOffsetMinutes == null || startOffsetMinutes < 0 || endOffsetMinutes < startOffsetMinutes) {
-            throw new IllegalArgumentException("Hazırlık zaman aralığı geçersiz.");
+            throw new IllegalArgumentException("The preparation time range is invalid.");
         }
     }
 }

@@ -27,10 +27,10 @@ class SimulationRehearsalIntegrationTest {
         var kitchen = new StubKitchenService(fixture);
         var rehearsalOutput = runRehearsal("1\n0\n", kitchen);
 
-        assertTrue(rehearsalOutput.contains("PROVA VE KURTARMA PLANI KARŞILAŞTIRMASI"));
-        assertTrue(rehearsalOutput.contains("Doğrudan etki adayları"));
-        assertTrue(rehearsalOutput.contains("KURTARMA STRATEJİLERİ"));
-        assertTrue(rehearsalOutput.contains("Bu prova salt okunurdur"));
+        assertTrue(rehearsalOutput.contains("REHEARSAL AND RECOVERY PLAN COMPARISON"));
+        assertTrue(rehearsalOutput.contains("Directly affected candidates"));
+        assertTrue(rehearsalOutput.contains("RECOVERY STRATEGIES"));
+        assertTrue(rehearsalOutput.contains("This rehearsal is read-only"));
         assertEquals(1, kitchen.snapshotReadCount());
         assertTrue(kitchen.appliedPlans().isEmpty(), "Prova canlı mutfağa plan yazmamalı.");
 
@@ -43,8 +43,8 @@ class SimulationRehearsalIntegrationTest {
 
         String approvalOutput = runApproval("1\nevet\n", kitchen, comparison);
 
-        assertTrue(approvalOutput.contains("KURTARMA PLANINI ONAYLA"));
-        assertTrue(approvalOutput.contains("Plan onaylandı ve mutfak servisine uygulandı:"));
+        assertTrue(approvalOutput.contains("APPROVE RECOVERY PLAN"));
+        assertTrue(approvalOutput.contains("Plan approved and applied to the kitchen service:"));
         assertEquals(1, kitchen.appliedPlans().size());
         var applied = kitchen.appliedPlans().getFirst();
         assertTrue(applied.approved());
@@ -63,7 +63,7 @@ class SimulationRehearsalIntegrationTest {
 
         String output = runApproval("0\n", kitchen, comparison);
 
-        assertTrue(output.contains("Plan uygulanmadı; canlı mutfak değiştirilmedi."));
+        assertTrue(output.contains("No plan applied; the live kitchen was not changed."));
         assertTrue(kitchen.appliedPlans().isEmpty());
         assertEquals(1, kitchen.snapshotReadCount(),
                 "Vazgeçme onay ön kontrolü için yeni snapshot okumamalı.");

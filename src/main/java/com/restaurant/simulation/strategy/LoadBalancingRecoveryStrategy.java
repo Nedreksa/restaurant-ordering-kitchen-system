@@ -46,7 +46,7 @@ public final class LoadBalancingRecoveryStrategy implements RecoveryPlanningStra
 
     @Override
     public String purpose() {
-        return "Her istasyonda kısa bekleyen işleri önce tamamlayıp ortalama sipariş beklemesini azaltır.";
+        return "Finishes short waiting tasks first at every station to reduce the average order wait.";
     }
 
     @Override
@@ -55,7 +55,7 @@ public final class LoadBalancingRecoveryStrategy implements RecoveryPlanningStra
         Objects.requireNonNull(scenario, "scenario null olamaz.");
         Objects.requireNonNull(impact, "impact null olamaz.");
         if (!scenario.equals(impact.scenario())) {
-            throw new IllegalArgumentException("Etki raporu başka bir senaryo için hesaplanmış.");
+            throw new IllegalArgumentException("The impact report was computed for another scenario.");
         }
         validateImpactMatchesSnapshot(snapshot, impact);
 
@@ -74,17 +74,17 @@ public final class LoadBalancingRecoveryStrategy implements RecoveryPlanningStra
     private static String rationale(DurationEstimate fifo, DurationEstimate planned) {
         double waitChange = fifo.averageWaitMinutes() - planned.averageWaitMinutes();
         int spreadChange = fifo.maxTableSpreadMinutes() - planned.maxTableSpreadMinutes();
-        String waitDirection = waitChange > 0 ? "azaldı" : waitChange < 0 ? "arttı" : "değişmedi";
-        String spreadDirection = spreadChange > 0 ? "azaldı" : spreadChange < 0 ? "arttı" : "değişmedi";
-        return "Aksaklıkta FIFO'ya göre ortalama açık sipariş bitiş beklemesi "
-                + format(fifo.averageWaitMinutes()) + " dakikadan " + format(planned.averageWaitMinutes())
-                + " dakikaya " + waitDirection + " (iyileşme: " + format(waitChange) + " dakika); "
-                + "en büyük masa içi hazır olma farkı " + fifo.maxTableSpreadMinutes() + " dakikadan "
-                + planned.maxTableSpreadMinutes() + " dakikaya " + spreadDirection + " (iyileşme: "
-                + spreadChange + " dakika). Her istasyonda kalan süresi kısa işler önce, eşitlikte mevcut sıra "
-                + "ve taskId kullanılır. Kısa iş önceliği uzun işleri veya masa uyumunu kötüleştirebilir; "
-                + "aktif işler ve istasyon atamaları korunur. Sonuç bu sıralama kuralının tahminidir, "
-                + "küresel optimum garantisi değildir.";
+        String waitDirection = waitChange > 0 ? "decreased" : waitChange < 0 ? "increased" : "unchanged";
+        String spreadDirection = spreadChange > 0 ? "decreased" : spreadChange < 0 ? "increased" : "unchanged";
+        return "Compared with FIFO under the disruption, the average open-order finish wait "
+                + "went from " + format(fifo.averageWaitMinutes()) + " to " + format(planned.averageWaitMinutes())
+                + " minutes (" + waitDirection + "; improvement: " + format(waitChange) + " minutes); "
+                + "the largest in-table ready gap went from " + fifo.maxTableSpreadMinutes() + " to "
+                + planned.maxTableSpreadMinutes() + " minutes (" + spreadDirection + "; improvement: "
+                + spreadChange + " minutes). At each station tasks with the shortest remaining time go first; ties keep the current order "
+                + "and taskId. Short-job priority can hurt long jobs or table alignment; "
+                + "active tasks and station assignments are kept. The result is an estimate of this ordering rule, "
+                + "not a guarantee of the global optimum.";
     }
 
     private static String format(double value) {
@@ -116,8 +116,8 @@ public final class LoadBalancingRecoveryStrategy implements RecoveryPlanningStra
         order.forEach((station, ids) -> {
             for (int position = 0; position < ids.size(); position++) {
                 String id = ids.get(position);
-                KitchenTaskSnapshot task = Objects.requireNonNull(queued.get(id), "Plan kuyruğunda görev bulunamadı.");
-                TaskTiming timing = Objects.requireNonNull(timings.get(id), "Görev için tahmin bulunamadı.");
+                KitchenTaskSnapshot task = Objects.requireNonNull(queued.get(id), "Task not found in the plan queue.");
+                TaskTiming timing = Objects.requireNonNull(timings.get(id), "No estimate found for the task.");
                 result.add(new PlannedTaskEntry(id, task.orderId(), task.tableNumber(), station, position,
                         Objects.requireNonNull(timing.startOffsetMinutes()), timing.endOffsetMinutes()));
             }
@@ -127,7 +127,7 @@ public final class LoadBalancingRecoveryStrategy implements RecoveryPlanningStra
 
     private static void validateImpactMatchesSnapshot(KitchenSnapshot snapshot, ImpactReport impact) {
         if (!snapshot.capturedAt().equals(impact.snapshotCapturedAt())) {
-            throw new IllegalArgumentException("Etki raporu farklı bir snapshot için hesaplanmış.");
+            throw new IllegalArgumentException("The impact report was computed for a different snapshot.");
         }
         Map<String, KitchenTaskSnapshot> expected = new HashMap<>();
         snapshot.stations().values().forEach(station -> java.util.stream.Stream
@@ -138,11 +138,11 @@ public final class LoadBalancingRecoveryStrategy implements RecoveryPlanningStra
         java.util.stream.Stream.of(impact.directlyAffectedTasks(), impact.relatedTasks(), impact.unaffectedTasks())
                 .flatMap(List::stream).forEach(task -> {
                     if (!seen.add(task.taskId()) || !task.equals(expected.get(task.taskId()))) {
-                        throw new IllegalArgumentException("Etki raporu görevleri snapshot ile eşleşmiyor.");
+                        throw new IllegalArgumentException("Impact report tasks do not match the snapshot.");
                     }
                 });
         if (!seen.equals(expected.keySet())) {
-            throw new IllegalArgumentException("Etki raporu snapshot'taki tüm hazırlık görevlerini sınıflandırmalıdır.");
+            throw new IllegalArgumentException("The impact report must classify all preparation tasks in the snapshot.");
         }
     }
 }

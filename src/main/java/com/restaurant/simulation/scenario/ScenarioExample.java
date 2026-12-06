@@ -22,7 +22,7 @@ public record ScenarioExample(
 
     private static String required(String text) {
         if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException("Senaryonun açıklama ve müdahale alanları boş olamaz.");
+            throw new IllegalArgumentException("Scenario description and response fields must not be blank.");
         }
         return text.trim();
     }

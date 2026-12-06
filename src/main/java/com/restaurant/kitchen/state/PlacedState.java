@@ -25,14 +25,14 @@ public final class PlacedState extends AbstractOrderState {
     @Override
     public void startPreparation(ManagedOrder order) {
         if (!order.hasStartedItem()) {
-            throw reject(order, "hazırlamaya başlama", "Henüz hiçbir kalem istasyonda başlamadı.");
+            throw reject(order, "starting preparation", "No item has started at a station yet.");
         }
-        order.transitionTo(PreparingState.INSTANCE, "İlk kalem hazırlanmaya başladı");
+        order.transitionTo(PreparingState.INSTANCE, "First item started preparing");
     }
 
     @Override
     public void cancel(ManagedOrder order) {
-        order.transitionTo(CancelledState.INSTANCE, "Sipariş iptal edildi");
+        order.transitionTo(CancelledState.INSTANCE, "Order cancelled");
     }
 
     @Override
@@ -42,6 +42,6 @@ public final class PlacedState extends AbstractOrderState {
 
     @Override
     public String description() {
-        return "Sipariş alındı, hazırlık başlamadı.";
+        return "Order received, preparation not started.";
     }
 }

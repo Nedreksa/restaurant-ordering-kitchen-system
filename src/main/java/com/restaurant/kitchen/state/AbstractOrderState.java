@@ -9,32 +9,32 @@ abstract class AbstractOrderState implements OrderState {
 
     @Override
     public void startPreparation(ManagedOrder order) {
-        throw reject(order, "hazırlamaya başlama");
+        throw reject(order, "starting preparation");
     }
 
     @Override
     public void markReady(ManagedOrder order) {
-        throw reject(order, "hazır işaretleme");
+        throw reject(order, "marking ready");
     }
 
     @Override
     public void deliver(ManagedOrder order) {
-        throw reject(order, "teslim etme");
+        throw reject(order, "delivering");
     }
 
     @Override
     public void cancel(ManagedOrder order) {
-        throw reject(order, "iptal etme");
+        throw reject(order, "cancelling");
     }
 
     @Override
     public void itemStarted(ManagedOrder order, String itemId) {
-        throw reject(order, "kalem başlatma");
+        throw reject(order, "starting an item");
     }
 
     @Override
     public void itemReady(ManagedOrder order, String itemId) {
-        throw reject(order, "kalemi hazır işaretleme");
+        throw reject(order, "marking an item ready");
     }
 
     @Override

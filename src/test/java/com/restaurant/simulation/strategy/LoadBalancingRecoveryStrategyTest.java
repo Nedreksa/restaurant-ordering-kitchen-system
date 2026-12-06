@@ -46,8 +46,8 @@ class LoadBalancingRecoveryStrategyTest {
         assertEquals(plan.maxTableSpreadMinutes(), reproduced.maxTableSpreadMinutes());
         assertFalse(plan.approved());
         assertEquals(snapshot.revision(), plan.sourceRevision());
-        assertTrue(plan.recommendationReason().contains("arttı"));
-        assertTrue(plan.recommendationReason().contains("masa"));
+        assertTrue(plan.recommendationReason().contains("increased"));
+        assertTrue(plan.recommendationReason().contains("table"));
     }
 
     @Test

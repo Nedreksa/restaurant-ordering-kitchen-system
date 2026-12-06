@@ -18,11 +18,11 @@ public final class CancelOrderCommand implements KitchenCommand {
     @Override
     public String execute() {
         kitchen.cancelOrder(orderId);
-        return "Sipariş " + orderId + " iptal edildi.";
+        return "Order " + orderId + " cancelled.";
     }
 
     @Override
     public String description() {
-        return "Siparişi iptal et: " + orderId;
+        return "Cancel order: " + orderId;
     }
 }

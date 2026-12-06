@@ -31,53 +31,53 @@ public final class RecoveryPlanApprovalCliHandler {
         Objects.requireNonNull(comparison, "comparison null olamaz.");
 
         List<Map.Entry<String, StrategyComparison>> options = new ArrayList<>(comparison.strategies().entrySet());
-        output.println("\nKURTARMA PLANINI ONAYLA");
-        output.println("Senaryo: " + comparison.scenario().name()
-                + " | Kaynak revision: " + comparison.sourceSnapshot().revision());
-        output.println("Her plan aksaklıkta FIFO'ya göre ölçülmüştür; tek bir otomatik kazanan yoktur.");
+        output.println("\nAPPROVE RECOVERY PLAN");
+        output.println("Scenario: " + comparison.scenario().name()
+                + " | Source revision: " + comparison.sourceSnapshot().revision());
+        output.println("Every plan is measured against FIFO under the disruption; there is no single automatic winner.");
         for (int index = 0; index < options.size(); index++) {
             StrategyComparison option = options.get(index).getValue();
             RecoveryPlan plan = option.plan();
             output.printf(Locale.ROOT,
-                    "%d) %s | ortalama bekleme %+.2f dk | masa farkı %+d dk | son bitiş %+d dk%n",
+                    "%d) %s | average wait %+.2f min | table gap %+d min | last finish %+d min%n",
                     index + 1, options.get(index).getKey(), option.averageWaitChangeMinutes(),
                     option.maxTableSpreadChangeMinutes(), option.makespanChangeMinutes());
-            output.println("   Gerekçe: " + plan.recommendationReason());
-            output.println("   Plan kimliği: " + plan.planId() + " | Onay durumu: onaysız");
+            output.println("   Reason: " + plan.recommendationReason());
+            output.println("   Plan id: " + plan.planId() + " | Approval status: not approved");
         }
-        output.println("0) Vazgeç");
+        output.println("0) Cancel");
 
         int selected = readSelection(input, output, options.size());
         if (selected < 0) {
-            output.println("Girdi sonlandı; canlı mutfak değiştirilmedi.");
+            output.println("Input ended; the live kitchen was not changed.");
             return;
         }
         if (selected == 0) {
-            output.println("Plan uygulanmadı; canlı mutfak değiştirilmedi.");
+            output.println("No plan applied; the live kitchen was not changed.");
             return;
         }
 
         StrategyComparison choice = options.get(selected - 1).getValue();
         RecoveryPlan proposal = choice.plan();
-        output.println("Seçim: " + proposal.strategyName() + " | " + proposal.recommendationReason());
-        output.println("Bu işlem seçilen istasyon sırasını ve senaryodaki aksaklık etkisini birlikte uygular.");
+        output.println("Selected: " + proposal.strategyName() + " | " + proposal.recommendationReason());
+        output.println("This applies the selected station order together with the scenario disruption effect.");
         if (!readConfirmation(input, output)) {
-            output.println("Onay verilmedi; canlı mutfak değiştirilmedi.");
+            output.println("Approval not given; the live kitchen was not changed.");
             return;
         }
 
         try {
             RecoveryPlan applied = approvalService.approveAndApply(proposal);
-            output.println("Plan onaylandı ve mutfak servisine uygulandı: " + applied.planId());
+            output.println("Plan approved and applied to the kitchen service: " + applied.planId());
         } catch (RuntimeException rejected) {
-            output.println("Plan uygulanamadı: " + safeMessage(rejected));
-            output.println("Mutfak servisi planı reddetti; güncel snapshot ile tekrar prova yapın.");
+            output.println("Plan could not be applied: " + safeMessage(rejected));
+            output.println("The kitchen service rejected the plan; run the rehearsal again with a fresh snapshot.");
         }
     }
 
     private int readSelection(Scanner input, PrintStream output, int optionCount) {
         while (true) {
-            output.print("Uygulanacak planı seçin: ");
+            output.print("Choose the plan to apply: ");
             if (!input.hasNextLine()) {
                 return -1;
             }
@@ -90,13 +90,13 @@ public final class RecoveryPlanApprovalCliHandler {
             } catch (NumberFormatException ignored) {
                 // Retry below; malformed console input must not terminate the workflow.
             }
-            output.println("Listede bulunan bir numara girin.");
+            output.println("Enter a number from the list.");
         }
     }
 
     private boolean readConfirmation(Scanner input, PrintStream output) {
         while (true) {
-            output.print("Canlı mutfağa uygula? (E/H): ");
+            output.print("Apply to the live kitchen? (Y/N): ");
             if (!input.hasNextLine()) {
                 return false;
             }
@@ -108,7 +108,7 @@ public final class RecoveryPlanApprovalCliHandler {
                     || answer.equals("n") || answer.equals("no")) {
                 return false;
             }
-            output.println("Lütfen E (evet) veya H (hayır) girin.");
+            output.println("Please enter Y (yes) or N (no).");
         }
     }
 

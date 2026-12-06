@@ -63,14 +63,14 @@ public final class KitchenStation {
     public void enqueue(KitchenTask task) {
         Objects.requireNonNull(task, "task null olamaz.");
         if (task.stationType() != stationType) {
-            throw new IllegalArgumentException("Görev " + task.taskId() + " " + task.stationType()
-                    + " istasyonuna ait; " + stationType + " kuyruğuna eklenemez.");
+            throw new IllegalArgumentException("Task " + task.taskId() + " belongs to " + task.stationType()
+                    + "; it cannot be added to the " + stationType + " queue.");
         }
         if (!task.isPending()) {
-            throw new IllegalArgumentException("Yalnızca başlamamış görev kuyruğa eklenebilir: " + task.taskId());
+            throw new IllegalArgumentException("Only tasks that have not started can be queued: " + task.taskId());
         }
         if (contains(task.taskId())) {
-            throw new IllegalArgumentException("Görev zaten istasyonda: " + task.taskId());
+            throw new IllegalArgumentException("Task is already at the station: " + task.taskId());
         }
         if (isOperational()) {
             task.markQueued();
@@ -91,17 +91,17 @@ public final class KitchenStation {
         KitchenTask task = requireTask(taskId);
         if (!task.isPending()) {
             throw new KitchenOperationException(KitchenErrorCode.INVALID_TRANSITION,
-                    "Görev " + task.taskId() + " zaten " + task.status() + " durumunda.");
+                    "Task " + task.taskId() + " is already " + task.status() + ".");
         }
         if (!isOperational()) {
-            throw unavailable(stationType + " istasyonu kesintide (" + outageRemainingMinutes + " dk kaldı).");
+            throw unavailable(stationType + " station is out of service (" + outageRemainingMinutes + " min left).");
         }
         if (active.size() >= capacity) {
-            throw unavailable(stationType + " istasyonunun kapasitesi dolu (" + capacity + ").");
+            throw unavailable(stationType + " station is at full capacity (" + capacity + ").");
         }
         if (queue.getFirst() != task) {
-            throw unavailable("Görev " + task.taskId() + " sıradaki görev değil; önce "
-                    + queue.getFirst().taskId() + " başlatılmalı.");
+            throw unavailable("Task " + task.taskId() + " is not next in line; start "
+                    + queue.getFirst().taskId() + " first.");
         }
         queue.removeFirst();
         task.start();
@@ -123,11 +123,11 @@ public final class KitchenStation {
         KitchenTask task = requireTask(taskId);
         if (task.status() != ItemStatus.IN_PROGRESS) {
             throw new KitchenOperationException(KitchenErrorCode.INVALID_TRANSITION,
-                    "Görev " + task.taskId() + " " + task.status() + " durumunda; yalnızca IN_PROGRESS görev hazır olabilir.");
+                    "Task " + task.taskId() + " is " + task.status() + "; only an IN_PROGRESS task can become ready.");
         }
         if (task.remainingMinutes() > 0) {
             throw new KitchenOperationException(KitchenErrorCode.INVALID_TRANSITION,
-                    "Görev " + task.taskId() + " henüz bitmedi (" + task.remainingMinutes() + " dk kaldı).");
+                    "Task " + task.taskId() + " is not finished yet (" + task.remainingMinutes() + " min left).");
         }
         active.remove(task);
         task.complete(atMinute);
@@ -205,14 +205,14 @@ public final class KitchenStation {
         queue.forEach(task -> pendingById.put(task.taskId(), task));
         if (queueOrder.size() != pendingById.size() || !pendingById.keySet().containsAll(queueOrder)
                 || new HashSet<>(queueOrder).size() != queueOrder.size()) {
-            throw new IllegalArgumentException(stationType + " için yeni sıra bekleyen görevlerle birebir eşleşmiyor.");
+            throw new IllegalArgumentException("The new order for " + stationType + " does not match the waiting tasks exactly.");
         }
         Map<String, KitchenTask> changeable = new HashMap<>(pendingById);
         active.forEach(task -> changeable.put(task.taskId(), task));
         newRemainingMinutes.forEach((id, minutes) -> {
             KitchenTask task = changeable.get(id);
             if (task == null || minutes == null || minutes < 0 || (task.isPending() && minutes == 0)) {
-                throw new IllegalArgumentException(stationType + " için geçersiz kalan süre: " + id);
+                throw new IllegalArgumentException("Invalid remaining time for " + stationType + ": " + id);
             }
         });
 
@@ -297,7 +297,7 @@ public final class KitchenStation {
 
     private KitchenTask requireTask(String taskId) {
         return findTask(taskId).orElseThrow(() -> new KitchenOperationException(KitchenErrorCode.UNKNOWN_TASK,
-                stationType + " istasyonunda görev bulunamadı: " + taskId));
+                "Task not found at station " + stationType + ": " + taskId));
     }
 
     private static KitchenOperationException unavailable(String message) {

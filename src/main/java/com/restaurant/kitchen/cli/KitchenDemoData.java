@@ -38,14 +38,14 @@ public final class KitchenDemoData {
     public static List<Order> guideOrders() {
         return List.of(
                 order("ORD-1", 1,
-                        item("F1", "Patates Kızartması", StationType.FRYER, 8, List.of()),
-                        item("G1", "Köfte", StationType.GRILL, 3, List.of("Acı Sos"))),
+                        item("F1", "French Fries", StationType.FRYER, 8, List.of()),
+                        item("G1", "Meatballs", StationType.GRILL, 3, List.of("Hot Sauce"))),
                 order("ORD-2", 2,
-                        item("F2", "Soğan Halkası", StationType.FRYER, 2, List.of()),
-                        item("G2", "Izgara Tavuk", StationType.GRILL, 7, List.of("Peynir"))),
+                        item("F2", "Onion Rings", StationType.FRYER, 2, List.of()),
+                        item("G2", "Grilled Chicken", StationType.GRILL, 7, List.of("Cheese"))),
                 order("ORD-3", 3,
                         item("F3", "Nugget", StationType.FRYER, 3, List.of()),
-                        item("G3", "Sucuk", StationType.GRILL, 2, List.of())));
+                        item("G3", "Sausage", StationType.GRILL, 2, List.of())));
     }
 
     /**
@@ -56,9 +56,9 @@ public final class KitchenDemoData {
     public static RecoveryPlan sampleApprovedPlan(KitchenSnapshot snapshot) {
         StationType target = snapshot.stations().containsKey(StationType.FRYER)
                 ? StationType.FRYER : snapshot.stations().keySet().stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Mutfakta istasyon yok."));
-        DisruptionScenario scenario = new DisruptionScenario("DEMO-OUTAGE", target + " 5 dk kapalı (demo)",
-                target, 5, 1.0, "Geliştirme amaçlı sahte senaryo");
+                .orElseThrow(() -> new IllegalArgumentException("The kitchen has no stations."));
+        DisruptionScenario scenario = new DisruptionScenario("DEMO-OUTAGE", target + " out for 5 min (demo)",
+                target, 5, 1.0, "Fake scenario for development");
 
         List<PlannedTaskEntry> entries = new ArrayList<>();
         Map<String, Integer> waitByOrder = new HashMap<>();
@@ -81,7 +81,7 @@ public final class KitchenDemoData {
         }
         double average = waitByOrder.values().stream().mapToLong(Integer::longValue).average().orElse(0.0);
         return new RecoveryPlan("DEMO-PLAN-" + snapshot.revision(), snapshot.revision(), scenario,
-                "Demo (sahte plan)", "Her istasyonda ilk iki bekleyen iş yer değiştirir.",
+                "Demo (fake plan)", "The first two waiting tasks swap places at every station.",
                 List.copyOf(waitByOrder.keySet()), entries, waitByOrder, waitByTable, average, 0, false)
                 .approve();
     }
@@ -103,7 +103,7 @@ public final class KitchenDemoData {
     private record DemoMenuItem(String name, BigDecimal price, int minutes, StationType station,
                                 List<String> addOns) implements MenuItem {
         @Override public String getName() { return name; }
-        @Override public String getDescription() { return "Demo ürünü"; }
+        @Override public String getDescription() { return "Demo item"; }
         @Override public BigDecimal getPrice() { return price; }
         @Override public int getPrepTimeMinutes() { return minutes; }
         @Override public StationType getStationType() { return station; }

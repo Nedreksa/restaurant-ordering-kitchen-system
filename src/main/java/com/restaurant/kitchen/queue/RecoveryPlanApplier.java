@@ -46,7 +46,7 @@ public final class RecoveryPlanApplier {
         Objects.requireNonNull(router, "router null olamaz.");
         DisruptionScenario scenario = plan.scenario();
         KitchenStation target = router.station(scenario.targetStation()).orElseThrow(() ->
-                invalid("Senaryonun hedef istasyonu mutfakta yok: " + scenario.targetStation()));
+                invalid("The scenario target station is not in the kitchen: " + scenario.targetStation()));
 
         Map<StationType, List<String>> before = currentQueues(router);
         Map<StationType, List<String>> after = plannedQueues(plan, router);
@@ -75,17 +75,17 @@ public final class RecoveryPlanApplier {
         Map<StationType, List<PlannedTaskEntry>> byStation = new EnumMap<>(StationType.class);
         for (PlannedTaskEntry entry : plan.plannedTasks()) {
             KitchenTask live = router.findTask(entry.taskId()).orElseThrow(() ->
-                    invalid("Plandaki görev artık mutfakta yok: " + entry.taskId()));
+                    invalid("A task in the plan no longer exists in the kitchen: " + entry.taskId()));
             if (!live.isPending()) {
-                throw invalid("Görev " + live.taskId() + " " + live.status()
-                        + " durumunda; yalnızca başlamamış görevler yeniden sıralanabilir.");
+                throw invalid("Task " + live.taskId() + " is " + live.status()
+                        + "; only tasks that have not started can be reordered.");
             }
             if (live.stationType() != entry.stationType()) {
-                throw invalid("Görev " + live.taskId() + " " + live.stationType()
-                        + " istasyonunda; " + entry.stationType() + " istasyonuna taşınamaz.");
+                throw invalid("Task " + live.taskId() + " belongs to " + live.stationType()
+                        + "; it cannot move to " + entry.stationType() + ".");
             }
             if (!live.orderId().equals(entry.orderId()) || live.tableNumber() != entry.tableNumber()) {
-                throw invalid("Görev " + live.taskId() + " için sipariş/masa bilgisi canlı mutfakla eşleşmiyor.");
+                throw invalid("The order/table of task " + live.taskId() + " does not match the live kitchen.");
             }
             byStation.computeIfAbsent(entry.stationType(), ignored -> new ArrayList<>()).add(entry);
         }
@@ -97,8 +97,8 @@ public final class RecoveryPlanApplier {
                     .map(PlannedTaskEntry::taskId).toList();
             for (KitchenTask pending : station.queuedTasks()) {
                 if (!planned.contains(pending.taskId())) {
-                    throw invalid("Plan " + type + " istasyonundaki bekleyen görev "
-                            + pending.taskId() + " için sıra içermiyor.");
+                    throw invalid("The plan has no position for waiting task "
+                            + pending.taskId() + " at " + type + ".");
                 }
             }
             result.put(type, planned);
@@ -119,7 +119,7 @@ public final class RecoveryPlanApplier {
                         .setScale(0, RoundingMode.CEILING).intValueExact();
                 result.put(task.taskId(), scaled);
             } catch (ArithmeticException overflow) {
-                throw invalid("Görev " + task.taskId() + " için yeni süre desteklenen aralığı aşıyor.");
+                throw invalid("The new time for task " + task.taskId() + " exceeds the supported range.");
             }
         }
         return result;

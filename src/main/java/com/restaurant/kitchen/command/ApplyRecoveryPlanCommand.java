@@ -19,12 +19,12 @@ public final class ApplyRecoveryPlanCommand implements KitchenCommand {
     @Override
     public String execute() {
         kitchen.applyRecoveryPlan(plan);
-        return "Plan " + plan.planId() + " (" + plan.strategyName() + ") uygulandı; senaryo: "
+        return "Plan " + plan.planId() + " (" + plan.strategyName() + ") applied; scenario: "
                 + plan.scenario().name() + ".";
     }
 
     @Override
     public String description() {
-        return "Kurtarma planını uygula: " + plan.planId();
+        return "Apply recovery plan: " + plan.planId();
     }
 }

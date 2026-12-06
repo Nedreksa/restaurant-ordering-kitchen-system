@@ -24,53 +24,53 @@ public final class ScenarioCatalog {
     public static List<ScenarioExample> examples() {
         return List.of(
                 new ScenarioExample(
-                        create("FRYER-OUTAGE-5", "Fritöz 5 dakika devre dışı", StationType.FRYER,
-                                5, 1.0, "Fritözdeki bitmemiş işler kesinti adayıdır."),
-                        "Fritöz arızası patates ve kızartma hazırlığını durduruyor.",
-                        "Kesinti anında başlar; hazırlık 5 dakika sonra aynı hızla devam eder.",
-                        "Kesintiyi mutfak sorumlusuyla doğrula; fritözde yeni iş başlatmayı beklet, aktif işlerin kalan süresini koru.",
-                        "Kızartma ile aynı masaya gidecek ana yemekleri birlikte değerlendir; masa senkronizasyonunu karşılaştır.",
-                        "Kısa işleri öne almak ortalamayı düşürebilir; uzun siparişleri daha fazla bekletebilir."),
+                        create("FRYER-OUTAGE-5", "Fryer out of service for 5 minutes", StationType.FRYER,
+                                5, 1.0, "Unfinished tasks at the fryer are outage candidates."),
+                        "A fryer failure stops preparation of fries and fried items.",
+                        "The outage starts immediately; preparation resumes at the same speed after 5 minutes.",
+                        "Confirm the outage with the kitchen lead; hold new fryer work and keep the remaining time of active tasks.",
+                        "Consider the main dishes going to the same tables as the fried items; compare table synchronization.",
+                        "Moving short tasks first can lower the average; it may make long orders wait more."),
                 new ScenarioExample(
-                        create("GRILL-SLOWDOWN", "Izgara ekibinde personel eksikliği", StationType.GRILL,
-                                0, 1.5, "Mevcut ızgara işlerinin kalan hazırlık süresi yüzde 50 artar."),
-                        "Izgara ekibinin azalması hazırlığı yavaşlatıyor.",
-                        "Personel sayısı modellenmez; mevcut işlerin kalan süresine 1.5 çarpanı uygulanacağı varsayılır.",
-                        "Ekip dağılımını ve yeni hazırlık hızını doğrula; eski tahminleri geçerli servis sözü olarak kullanma.",
-                        "Kısa iş önceliği ile aynı masanın ürünlerini yakın bitirme hedefini karşılaştır.",
-                        "Kısa siparişleri hızlandırmak uzun hazırlıkları geriye itebilir; personel görevlendirmesi bu sistemde otomatik yapılmaz."),
+                        create("GRILL-SLOWDOWN", "Grill team short-staffed", StationType.GRILL,
+                                0, 1.5, "The remaining preparation time of current grill tasks grows by 50 percent."),
+                        "A smaller grill team slows preparation.",
+                        "Staff count is not modelled; a 1.5 multiplier is assumed on the remaining time of current tasks.",
+                        "Confirm the team allocation and the new preparation speed; do not treat old estimates as service promises.",
+                        "Compare short-job priority with the goal of finishing a table's items close together.",
+                        "Speeding up short orders can push long preparations back; staff assignment is not automatic in this system."),
                 new ScenarioExample(
-                        create("OVEN-OUTAGE-8", "Fırın 8 dakika devre dışı", StationType.OVEN,
-                                8, 1.0, "Fırın ürünleri geçici kesinti adayıdır."),
-                        "Fırın arızası fırında hazırlanacak ürünleri bekletiyor.",
-                        "Örnek kesinti 8 dakikadır; tüm fırın işleri kendi istasyonunda kalır.",
-                        "Fırın sorumlusundan dönüş süresini doğrula; fırın işlerini ızgaraya veya fritöze otomatik taşıma.",
-                        "Fırın ürününü bekleyen masaların diğer yemeklerini birlikte değerlendir.",
-                        "Kuyruk sırası değişebilir fakat bu planlama mevcut ekipman kapasitesini artırmaz."),
+                        create("OVEN-OUTAGE-8", "Oven out of service for 8 minutes", StationType.OVEN,
+                                8, 1.0, "Oven items are candidates for a temporary outage."),
+                        "An oven failure holds back items prepared in the oven.",
+                        "The example outage lasts 8 minutes; all oven tasks stay at their own station.",
+                        "Confirm the return time with the oven lead; do not move oven tasks to the grill or fryer automatically.",
+                        "Consider the other dishes of the tables waiting for an oven item.",
+                        "The queue order may change, but this planning does not add equipment capacity."),
                 new ScenarioExample(
-                        create("COLD-PREP-PAUSE-4", "Soğuk hazırlık alanı 4 dakika kullanılamıyor", StationType.COLD_PREP,
-                                4, 1.0, "Hazırlık alanının geçici kapanması yeni işleri bekletir."),
-                        "Çalışma alanının geçici kullanılamaması salata ve soğuk ürünleri bekletiyor.",
-                        "Alan 4 dakika sonra açılır; kalıcı malzeme tükenmesi veya stok hesabı modellenmez.",
-                        "Alanı yeniden kullanılabilir hale getirecek sorumludan süre al; bu istasyonda yeni hazırlığı beklet.",
-                        "Soğuk ürünün gecikmesiyle aynı masadaki sıcak ürünlerin hazır olma farkını değerlendirmeyi hedefle.",
-                        "Diğer istasyonları gereksiz yere yavaşlatmak başka masaları bekletebilir; etkilenen masaları ayrı göster."),
+                        create("COLD-PREP-PAUSE-4", "Cold prep area unavailable for 4 minutes", StationType.COLD_PREP,
+                                4, 1.0, "A temporary closure of the prep area holds new tasks."),
+                        "The work area being temporarily unavailable holds salads and cold items.",
+                        "The area reopens after 4 minutes; permanent ingredient shortage or stock is not modelled.",
+                        "Get the time estimate from the person who will reopen the area; hold new preparation at this station.",
+                        "Aim to evaluate the ready-time gap between delayed cold items and hot items of the same table.",
+                        "Slowing other stations unnecessarily may hold other tables; show the affected tables separately."),
                 new ScenarioExample(
-                        create("BEVERAGE-SLOWDOWN", "İçecek makinesi yavaş çalışıyor", StationType.BEVERAGE,
-                                0, 2.0, "Mevcut içecek işlerinin kalan hazırlık süresi iki katına çıkar."),
-                        "İçecek ekipmanındaki yavaşlama içecek kuyruğunu uzatıyor.",
-                        "Makine kapanmaz; mevcut içecek işlerinin kalan süresi için 2.0 çarpanı varsayılır.",
-                        "Makinenin çalıştığını ve yavaşlama oranını doğrula; içecek bekleyen masaları servis sorumlusuna bildir.",
-                        "İçecek kuyruğunda kısa işler ve masa bütünlüğü hedefleriyle alternatif sıraları değerlendirmeyi hedefle.",
-                        "Yalnızca içecek hızına odaklanmak aynı masanın yemekleriyle zaman farkını büyütebilir."),
+                        create("BEVERAGE-SLOWDOWN", "Beverage machine running slowly", StationType.BEVERAGE,
+                                0, 2.0, "The remaining preparation time of current beverage tasks doubles."),
+                        "Slowdown of the beverage equipment lengthens the beverage queue.",
+                        "The machine does not stop; a 2.0 multiplier is assumed on the remaining time of current beverage tasks.",
+                        "Confirm that the machine is running and the slowdown rate; tell the service lead which tables wait for drinks.",
+                        "Aim to evaluate alternative orders in the beverage queue with short-job and table-integrity goals.",
+                        "Focusing only on beverage speed can widen the time gap with the same table's dishes."),
                 new ScenarioExample(
-                        create("FRYER-RECOVERY", "Fritöz açılıyor ama eski hızına dönemiyor", StationType.FRYER,
-                                3, 1.5, "Önce 3 dakika kesinti, ardından mevcut işlerde yüzde 50 süre artışı."),
-                        "Fritöz arıza sonrası açılıyor fakat hazırlık hâlâ yavaş sürüyor.",
-                        "Önce 3 dakikalık kesinti, ardından kalan hazırlık sürelerine bir kez 1.5 çarpanı uygulanacağı varsayılır.",
-                        "Yeniden açılmayı doğrula; ekipmanın eski hızına döndüğünü varsaymadan yeni durumu değerlendir.",
-                        "Hem kapanma süresini hem yavaş toparlanmayı içeren durumu iki planlama hedefiyle karşılaştırmayı hedefle.",
-                        "Yalnızca arıza süresini dikkate almak toparlanmayı olduğundan hızlı gösterebilir.")
+                        create("FRYER-RECOVERY", "Fryer reopens but cannot return to its old speed", StationType.FRYER,
+                                3, 1.5, "First a 3-minute outage, then a 50 percent time increase on current tasks."),
+                        "The fryer reopens after a failure but preparation is still slow.",
+                        "A 3-minute outage is assumed first, then a one-time 1.5 multiplier on the remaining preparation times.",
+                        "Confirm the reopening; evaluate the new situation without assuming the equipment returned to its old speed.",
+                        "Aim to compare the situation with both the closure time and the slow recovery under two planning goals.",
+                        "Considering only the outage time can make recovery look faster than it is.")
         );
     }
 
@@ -91,7 +91,7 @@ public final class ScenarioCatalog {
     public static void validate(DisruptionScenario scenario) {
         Objects.requireNonNull(scenario, "scenario null olamaz.");
         if (!Double.isFinite(scenario.loadMultiplier()) || scenario.loadMultiplier() < 1.0) {
-            throw new IllegalArgumentException("Yoğunluk çarpanı sonlu ve en az 1 olmalıdır.");
+            throw new IllegalArgumentException("The load multiplier must be finite and at least 1.");
         }
     }
 }

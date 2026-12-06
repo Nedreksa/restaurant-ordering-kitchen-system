@@ -31,7 +31,7 @@ public final class KitchenBoardFormatter {
      */
     public static String board(KitchenSnapshot snapshot, Map<String, OrderStatus> orderStatuses) {
         StringBuilder out = new StringBuilder();
-        out.append(String.format("=== MUTFAK PANOSU | saat: %d. dk | revision: %d ===%n",
+        out.append(String.format("=== KITCHEN BOARD | clock: minute %d | revision: %d ===%n",
                 snapshot.simulatedMinute(), snapshot.revision()));
         for (StationType type : StationType.values()) {
             StationSnapshot station = snapshot.stations().get(type);
@@ -41,10 +41,10 @@ public final class KitchenBoardFormatter {
             out.append(System.lineSeparator()).append(stationHeader(station));
             int taskCount = station.activeTasks().size() + station.queuedTasks().size() + station.readyTasks().size();
             if (taskCount == 0) {
-                out.append("  (görev yok)").append(System.lineSeparator());
+                out.append("  (no tasks)").append(System.lineSeparator());
                 continue;
             }
-            out.append(String.format(ROW, "Sıra", "Görev", "Sipariş", "Masa", "Ürün", "Kalan", "Durum"));
+            out.append(String.format(ROW, "Pos", "Task", "Order", "Table", "Item", "Left", "Status"));
             station.activeTasks().forEach(task -> out.append(row("S" + task.queuePosition(), task)));
             station.queuedTasks().forEach(task -> out.append(row(String.valueOf(task.queuePosition() + 1), task)));
             station.readyTasks().forEach(task -> out.append(row("-", task)));
@@ -56,21 +56,21 @@ public final class KitchenBoardFormatter {
     /** Siparişlerin güncel durum listesi. */
     public static String orders(Map<String, OrderStatus> orderStatuses) {
         if (orderStatuses.isEmpty()) {
-            return "Siparişler: (mutfakta sipariş yok)" + System.lineSeparator();
+            return "Orders: (no orders in the kitchen)" + System.lineSeparator();
         }
-        StringBuilder out = new StringBuilder("Siparişler:");
+        StringBuilder out = new StringBuilder("Orders:");
         orderStatuses.forEach((id, status) -> out.append(' ').append(id).append('=').append(status));
         return out.append(System.lineSeparator()).toString();
     }
 
     /** Bir siparişin zaman sıralı durum geçiş geçmişi. */
     public static String history(String orderId, OrderStatus current, List<OrderTransition> transitions) {
-        StringBuilder out = new StringBuilder(String.format("Sipariş %s geçmişi (şu an: %s)%n", orderId, current));
+        StringBuilder out = new StringBuilder(String.format("Order %s history (now: %s)%n", orderId, current));
         if (transitions.isEmpty()) {
-            out.append("  Henüz durum geçişi yok; sipariş PLACED olarak kabul edildi.").append(System.lineSeparator());
+            out.append("  No status transitions yet; the order was accepted as PLACED.").append(System.lineSeparator());
         }
         for (OrderTransition t : transitions) {
-            out.append(String.format("  dk %-4d %-9s -> %-9s %s%n", t.atMinute(), t.from(), t.to(), t.reason()));
+            out.append(String.format("  min %-4d %-9s -> %-9s %s%n", t.atMinute(), t.from(), t.to(), t.reason()));
         }
         return out.toString();
     }
@@ -82,31 +82,31 @@ public final class KitchenBoardFormatter {
     public static String recoverySummary(RecoveryReport report, KitchenSnapshot after,
                                          Map<String, OrderStatus> orderStatuses) {
         StringBuilder out = new StringBuilder();
-        out.append(String.format("=== PLAN UYGULANDI: %s (%s) ===%n", report.planId(), report.strategyName()));
-        out.append(String.format("Senaryo: %s | hedef: %s | kalan kesinti: %d dk%n",
+        out.append(String.format("=== PLAN APPLIED: %s (%s) ===%n", report.planId(), report.strategyName()));
+        out.append(String.format("Scenario: %s | target: %s | remaining outage: %d min%n",
                 report.scenarioName(), report.targetStation(), report.outageMinutes()));
-        out.append("Kuyruk sırası (önce -> sonra):").append(System.lineSeparator());
+        out.append("Queue order (before -> after):").append(System.lineSeparator());
         report.queueAfter().forEach((type, afterIds) -> {
             List<String> beforeIds = report.queueBefore().getOrDefault(type, List.of());
             if (beforeIds.isEmpty() && afterIds.isEmpty()) {
                 return; // Bekleyen işi olmayan istasyon fark özetinde gösterilmez.
             }
-            String mark = afterIds.equals(beforeIds) ? "değişmedi" : "YENİ SIRA";
+            String mark = afterIds.equals(beforeIds) ? "unchanged" : "NEW ORDER";
             out.append(String.format("  %-10s %s -> %s  [%s]%n", type, beforeIds, afterIds, mark));
         });
         if (!report.remainingChanges().isEmpty()) {
-            out.append("Süresi güncellenen görevler:").append(System.lineSeparator());
+            out.append("Tasks with updated time:").append(System.lineSeparator());
             report.remainingChanges().forEach((id, values) ->
-                    out.append(String.format("  %s: %d dk -> %d dk%n", id, values.get(0), values.get(1))));
+                    out.append(String.format("  %s: %d min -> %d min%n", id, values.get(0), values.get(1))));
         }
         Map<String, String> positions = positions(after);
         List<String> affected = report.affectedOrderIds().isEmpty()
                 ? List.copyOf(orderStatuses.keySet()) : report.affectedOrderIds();
-        out.append("Etkilenen siparişler:").append(System.lineSeparator());
+        out.append("Affected orders:").append(System.lineSeparator());
         for (String orderId : affected) {
-            out.append(String.format("  %s: %s | yeni sıralar: %s%n", orderId,
+            out.append(String.format("  %s: %s | new positions: %s%n", orderId,
                     orderStatuses.getOrDefault(orderId, OrderStatus.PLACED),
-                    positions.getOrDefault(orderId, "bekleyen görevi yok")));
+                    positions.getOrDefault(orderId, "no waiting tasks")));
         }
         return out.toString();
     }
@@ -114,37 +114,37 @@ public final class KitchenBoardFormatter {
     /** Komut geçmişini sıra numarasıyla listeler. */
     public static String commandHistory(List<CommandRecord> records) {
         if (records.isEmpty()) {
-            return "Henüz komut çalıştırılmadı." + System.lineSeparator();
+            return "No commands have been run yet." + System.lineSeparator();
         }
-        StringBuilder out = new StringBuilder("Komut geçmişi:").append(System.lineSeparator());
+        StringBuilder out = new StringBuilder("Command history:").append(System.lineSeparator());
         for (CommandRecord r : records) {
-            out.append(String.format("  #%d %-4s %s%s%n", r.sequence(), r.success() ? "OK" : "HATA",
+            out.append(String.format("  #%d %-4s %s%s%n", r.sequence(), r.success() ? "OK" : "ERROR",
                     r.description(), r.success() ? "" : " -> " + r.message()));
         }
         return out.toString();
     }
 
     private static String stationHeader(StationSnapshot station) {
-        String state = station.operational() ? "çalışıyor"
-                : "KESİNTİ: " + station.outageRemainingMinutes() + " dk kaldı";
-        return String.format("[%s] kapasite %d | %s | aktif %d, bekleyen %d, hazır %d%n",
+        String state = station.operational() ? "running"
+                : "OUTAGE: " + station.outageRemainingMinutes() + " min left";
+        return String.format("[%s] capacity %d | %s | active %d, waiting %d, ready %d%n",
                 station.stationType(), station.capacity(), state, station.activeTasks().size(),
                 station.queuedTasks().size(), station.readyTasks().size());
     }
 
     private static String row(String position, KitchenTaskSnapshot task) {
         String remaining = task.status() == ItemStatus.READY
-                ? "@" + task.readyAtMinute() + ". dk" : task.remainingMinutes() + " dk";
+                ? "@" + task.readyAtMinute() + " min" : task.remainingMinutes() + " min";
         return String.format(ROW, position, task.taskId(), task.orderId(), task.tableNumber(),
                 shorten(task.itemName(), 30), remaining, label(task));
     }
 
     private static String label(KitchenTaskSnapshot task) {
         return switch (task.status()) {
-            case QUEUED -> "Sırada";
-            case DELAYED -> "Gecikmede (kesinti)";
-            case IN_PROGRESS -> task.remainingMinutes() == 0 ? "Bitti, hazır onayı bekliyor" : "Hazırlanıyor";
-            case READY -> "Hazır";
+            case QUEUED -> "Queued";
+            case DELAYED -> "Delayed (outage)";
+            case IN_PROGRESS -> task.remainingMinutes() == 0 ? "Done, awaiting ready mark" : "In progress";
+            case READY -> "Ready";
         };
     }
 

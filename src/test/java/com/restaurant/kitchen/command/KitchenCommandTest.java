@@ -38,9 +38,9 @@ class KitchenCommandTest {
         String message = operations.deliverOrder("ORD-1");
 
         assertEquals(Optional.of(DELIVERED), kitchen.getOrderStatus("ORD-1"));
-        assertEquals("Sipariş ORD-1 teslim edildi.", message);
-        assertEquals(List.of("Görevi başlat: F1", "Görevi başlat: G1", "Zamanı ilerlet: 8 dk",
-                        "Görevi hazır işaretle: G1", "Görevi hazır işaretle: F1", "Siparişi teslim et: ORD-1"),
+        assertEquals("Order ORD-1 delivered.", message);
+        assertEquals(List.of("Start task: F1", "Start task: G1", "Advance time: 8 min",
+                        "Mark task ready: G1", "Mark task ready: F1", "Deliver order: ORD-1"),
                 operations.commandHistory().stream().map(CommandRecord::description).toList());
         assertTrue(operations.commandHistory().stream().allMatch(CommandRecord::success));
         assertEquals(List.of(1, 2, 3, 4, 5, 6),
@@ -90,7 +90,7 @@ class KitchenCommandTest {
 
         String message = invoker.execute(new StartPreparationCommand(kitchen, "F1"));
 
-        assertEquals("Görev F1 hazırlanmaya başladı.", message);
+        assertEquals("Task F1 started preparing.", message);
         assertEquals(Optional.of(PREPARING), kitchen.getOrderStatus("ORD-1"));
         assertEquals(1, invoker.history().size());
     }

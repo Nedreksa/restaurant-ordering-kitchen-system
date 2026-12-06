@@ -32,12 +32,12 @@ class RecoveryPlanApprovalCliHandlerTest {
 
         String output = run("1\ne\n", new RecoveryPlanApprovalService(kitchen), comparison);
 
-        assertTrue(output.contains("KURTARMA PLANINI ONAYLA"));
+        assertTrue(output.contains("APPROVE RECOVERY PLAN"));
         assertTrue(output.contains("Load balancing"));
         assertTrue(output.contains("Table synchronization"));
-        assertTrue(output.contains("Plan kimliği:"));
-        assertTrue(output.contains("Canlı mutfağa uygula? (E/H)"));
-        assertTrue(output.contains("Plan onaylandı ve mutfak servisine uygulandı:"));
+        assertTrue(output.contains("Plan id:"));
+        assertTrue(output.contains("Apply to the live kitchen? (Y/N)"));
+        assertTrue(output.contains("Plan approved and applied to the kitchen service:"));
         assertNotNull(kitchen.appliedPlan);
         assertTrue(kitchen.appliedPlan.approved());
         assertFalse(comparison.strategies().get(kitchen.appliedPlan.strategyName()).plan().approved());
@@ -52,13 +52,13 @@ class RecoveryPlanApprovalCliHandlerTest {
 
         var cancelledKitchen = new RecordingKitchenService(snapshot);
         String cancelled = run("0\n", new RecoveryPlanApprovalService(cancelledKitchen), comparison);
-        assertTrue(cancelled.contains("Plan uygulanmadı; canlı mutfak değiştirilmedi."));
+        assertTrue(cancelled.contains("No plan applied; the live kitchen was not changed."));
         assertEquals(0, cancelledKitchen.snapshotReads.get());
         assertEquals(0, cancelledKitchen.applyCalls.get());
 
         var eofKitchen = new RecordingKitchenService(snapshot);
         String eof = run("", new RecoveryPlanApprovalService(eofKitchen), comparison);
-        assertTrue(eof.contains("Girdi sonlandı; canlı mutfak değiştirilmedi."));
+        assertTrue(eof.contains("Input ended; the live kitchen was not changed."));
         assertEquals(0, eofKitchen.snapshotReads.get());
         assertEquals(0, eofKitchen.applyCalls.get());
     }
@@ -70,14 +70,14 @@ class RecoveryPlanApprovalCliHandlerTest {
 
         var declinedKitchen = new RecordingKitchenService(snapshot);
         String declined = run("1\nhayır\n", new RecoveryPlanApprovalService(declinedKitchen), comparison);
-        assertTrue(declined.contains("Onay verilmedi; canlı mutfak değiştirilmedi."));
+        assertTrue(declined.contains("Approval not given; the live kitchen was not changed."));
         assertEquals(0, declinedKitchen.snapshotReads.get());
         assertEquals(0, declinedKitchen.applyCalls.get());
 
         var invalidThenDeclinedKitchen = new RecordingKitchenService(snapshot);
         String invalidThenDeclined = run("1\nbelki\nn\n",
                 new RecoveryPlanApprovalService(invalidThenDeclinedKitchen), comparison);
-        assertTrue(invalidThenDeclined.contains("Lütfen E (evet) veya H (hayır) girin."));
+        assertTrue(invalidThenDeclined.contains("Please enter Y (yes) or N (no)."));
         assertEquals(0, invalidThenDeclinedKitchen.snapshotReads.get());
         assertEquals(0, invalidThenDeclinedKitchen.applyCalls.get());
     }
@@ -93,8 +93,8 @@ class RecoveryPlanApprovalCliHandlerTest {
         String output = run("not-a-number\n99\n1\nyes\n",
                 new RecoveryPlanApprovalService(kitchen), comparison);
 
-        assertTrue(output.contains("Listede bulunan bir numara girin."));
-        assertTrue(output.contains("Plan uygulanamadı: STALE_PLAN:"));
+        assertTrue(output.contains("Enter a number from the list."));
+        assertTrue(output.contains("Plan could not be applied: STALE_PLAN:"));
         assertEquals(1, kitchen.snapshotReads.get());
         assertEquals(0, kitchen.applyCalls.get());
     }
@@ -107,8 +107,8 @@ class RecoveryPlanApprovalCliHandlerTest {
 
         String output = run("1\nyes\n", new RecoveryPlanApprovalService(kitchen), comparisonFor(snapshot));
 
-        assertTrue(output.contains("Plan uygulanamadı: INVALID_PLAN"));
-        assertTrue(output.contains("güncel snapshot ile tekrar prova yapın."));
+        assertTrue(output.contains("Plan could not be applied: INVALID_PLAN"));
+        assertTrue(output.contains("run the rehearsal again with a fresh snapshot."));
         assertEquals(1, kitchen.snapshotReads.get());
         assertEquals(1, kitchen.applyCalls.get());
     }

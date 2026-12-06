@@ -71,7 +71,7 @@ public final class DurationEstimator {
             }
             return summarize(snapshot, scenario, timings);
         } catch (ArithmeticException overflow) {
-            throw new IllegalArgumentException("Tahmini süreler desteklenen dakika aralığını aşıyor.", overflow);
+            throw new IllegalArgumentException("Estimated times exceed the supported minute range.", overflow);
         }
     }
 
@@ -121,14 +121,14 @@ public final class DurationEstimator {
     private void validateQueueOrders(KitchenSnapshot snapshot, Map<StationType, List<String>> queueOrders) {
         Objects.requireNonNull(snapshot, "snapshot null olamaz.");
         if (!queueOrders.keySet().equals(snapshot.stations().keySet())) {
-            throw new IllegalArgumentException("Kuyruk sırası her snapshot istasyonu için tam olarak verilmelidir.");
+            throw new IllegalArgumentException("A queue order must be given for every snapshot station.");
         }
         for (var entry : snapshot.stations().entrySet()) {
-            List<String> ids = Objects.requireNonNull(queueOrders.get(entry.getKey()), "İstasyon kuyruğu null olamaz.");
+            List<String> ids = Objects.requireNonNull(queueOrders.get(entry.getKey()), "Station queue must not be null.");
             List<String> expected = entry.getValue().queuedTasks().stream().map(KitchenTaskSnapshot::taskId).toList();
             if (ids.size() != expected.size() || new HashSet<>(ids).size() != ids.size()
                     || !new HashSet<>(ids).equals(new HashSet<>(expected))) {
-                throw new IllegalArgumentException("Kuyruk sırası istasyonun bekleyen görevlerini tam bir kez içermelidir: "
+                throw new IllegalArgumentException("The queue order must contain each waiting task of the station exactly once: "
                         + entry.getKey());
             }
         }

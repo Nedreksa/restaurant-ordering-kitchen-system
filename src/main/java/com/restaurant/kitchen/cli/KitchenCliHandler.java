@@ -23,20 +23,20 @@ public final class KitchenCliHandler {
 
     private static final String MENU = """
 
-            --- MUTFAK EKRANI ---
-            1) İstasyon panosu
-            2) Görevi hazırlamaya al
-            3) Görevi hazır işaretle
-            4) Siparişi teslim et
-            5) Siparişi iptal et
-            6) Zamanı ilerlet
-            7) Sipariş geçmişi
-            8) Son kurtarma planı özeti
-            9) Komut geçmişi
-            d) Demo siparişlerini yükle (geliştirme)
-            p) Sahte onaylı planı uygula (geliştirme)
-            0) Çıkış
-            Seçim:\s""";
+            --- KITCHEN SCREEN ---
+            1) Station board
+            2) Start a task
+            3) Mark a task ready
+            4) Deliver an order
+            5) Cancel an order
+            6) Advance time
+            7) Order history
+            8) Last recovery plan summary
+            9) Command history
+            d) Load demo orders (development)
+            p) Apply sample approved plan (development)
+            0) Exit
+            Choice:\s""";
 
     private final KitchenFacade kitchen;
     private final CommandKitchenOperations operations;
@@ -62,15 +62,15 @@ public final class KitchenCliHandler {
             output.print(MENU);
             Optional<String> choice = readLine(input);
             if (choice.isEmpty() || choice.get().equals("0")) {
-                output.println("Mutfak ekranından çıkıldı.");
+                output.println("Left the kitchen screen.");
                 return;
             }
             try {
                 handle(choice.get(), input, output);
             } catch (KitchenOperationException e) {
-                output.println("HATA [" + e.getErrorCode() + "]: " + e.getMessage());
+                output.println("ERROR [" + e.getErrorCode() + "]: " + e.getMessage());
             } catch (IllegalArgumentException e) {
-                output.println("Geçersiz giriş: " + e.getMessage());
+                output.println("Invalid input: " + e.getMessage());
             }
         }
     }
@@ -78,22 +78,22 @@ public final class KitchenCliHandler {
     private void handle(String choice, Scanner input, PrintStream output) {
         switch (choice.toLowerCase()) {
             case "1" -> showBoard(output);
-            case "2" -> ask(input, output, "Görev kimliği: ")
+            case "2" -> ask(input, output, "Task id: ")
                     .ifPresent(id -> afterAction(output, operations.startTask(id)));
-            case "3" -> ask(input, output, "Görev kimliği: ")
+            case "3" -> ask(input, output, "Task id: ")
                     .ifPresent(id -> afterAction(output, operations.completeTask(id)));
-            case "4" -> ask(input, output, "Sipariş kimliği: ")
+            case "4" -> ask(input, output, "Order id: ")
                     .ifPresent(id -> afterAction(output, operations.deliverOrder(id)));
-            case "5" -> ask(input, output, "Sipariş kimliği: ")
+            case "5" -> ask(input, output, "Order id: ")
                     .ifPresent(id -> afterAction(output, operations.cancelOrder(id)));
-            case "6" -> ask(input, output, "Kaç dakika: ")
+            case "6" -> ask(input, output, "How many minutes: ")
                     .ifPresent(text -> afterAction(output, operations.advanceMinutes(parseMinutes(text))));
-            case "7" -> ask(input, output, "Sipariş kimliği: ").ifPresent(id -> showHistory(output, id));
+            case "7" -> ask(input, output, "Order id: ").ifPresent(id -> showHistory(output, id));
             case "8" -> showRecoverySummary(output);
             case "9" -> output.print(KitchenBoardFormatter.commandHistory(operations.commandHistory()));
             case "d" -> loadDemo(output);
             case "p" -> applySamplePlan(output);
-            default -> output.println("Bilinmeyen seçim: " + choice);
+            default -> output.println("Unknown choice: " + choice);
         }
     }
 
@@ -116,7 +116,7 @@ public final class KitchenCliHandler {
         kitchen.lastRecoveryReport().ifPresentOrElse(
                 report -> output.print(KitchenBoardFormatter.recoverySummary(
                         report, kitchen.createSnapshot(), kitchen.orderStatuses())),
-                () -> output.println("Henüz kurtarma planı uygulanmadı."));
+                () -> output.println("No recovery plan has been applied yet."));
     }
 
     private void loadDemo(PrintStream output) {
@@ -125,7 +125,7 @@ public final class KitchenCliHandler {
             operations.submitOrder(order);
             loaded++;
         }
-        output.println("OK: " + loaded + " demo siparişi mutfağa gönderildi.");
+        output.println("OK: " + loaded + " demo orders sent to the kitchen.");
         showBoard(output);
     }
 
@@ -156,7 +156,7 @@ public final class KitchenCliHandler {
         try {
             return Integer.parseInt(text.strip());
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Dakika tam sayı olmalıdır: " + text);
+            throw new IllegalArgumentException("Minutes must be a whole number: " + text);
         }
     }
 }

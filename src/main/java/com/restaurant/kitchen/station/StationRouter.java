@@ -62,12 +62,12 @@ public final class StationRouter {
         for (OrderItem item : order.items()) {
             if (!stations.containsKey(item.stationType())) {
                 throw new KitchenOperationException(KitchenErrorCode.STATION_UNAVAILABLE,
-                        "Mutfakta " + item.stationType() + " istasyonu yok; sipariş " + order.orderId()
-                                + " kabul edilemez.");
+                        "The kitchen has no " + item.stationType() + " station; order " + order.orderId()
+                                + " cannot be accepted.");
             }
             KitchenTask task = KitchenTask.fromOrderItem(order.orderId(), order.tableNumber(), item);
             if (!newIds.add(task.taskId()) || findTask(task.taskId()).isPresent()) {
-                throw new IllegalArgumentException("Görev kimliği zaten kullanılıyor: " + task.taskId());
+                throw new IllegalArgumentException("Task id is already in use: " + task.taskId());
             }
             tasks.add(task);
         }

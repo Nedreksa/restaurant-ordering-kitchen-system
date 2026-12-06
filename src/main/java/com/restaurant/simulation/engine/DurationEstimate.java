@@ -27,7 +27,7 @@ public record DurationEstimate(
         waitTimesByTable = Map.copyOf(waitTimesByTable);
         if (!Double.isFinite(averageWaitMinutes)
                 || averageWaitMinutes < 0 || maxTableSpreadMinutes < 0 || makespanMinutes < 0) {
-            throw new IllegalArgumentException("Tahmin sürümü, zamanı veya metrikleri geçersiz.");
+            throw new IllegalArgumentException("Estimate version, time or metrics are invalid.");
         }
     }
 

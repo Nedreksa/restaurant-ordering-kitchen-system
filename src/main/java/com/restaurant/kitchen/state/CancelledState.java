@@ -19,7 +19,7 @@ public final class CancelledState extends AbstractOrderState {
 
     @Override
     public String description() {
-        return "Sipariş iptal edildi; son durum.";
+        return "Order cancelled; final state.";
     }
 
     @Override

@@ -29,15 +29,15 @@ public final class RecoveryPlanApprovalService {
     public RecoveryPlan approveAndApply(RecoveryPlan proposal) {
         Objects.requireNonNull(proposal, "Plan null olamaz.");
         if (proposal.approved()) {
-            throw new IllegalArgumentException("Yalnızca henüz onaylanmamış bir prova planı seçilebilir.");
+            throw new IllegalArgumentException("Only a rehearsal plan that is not approved yet can be selected.");
         }
 
         KitchenSnapshot current = Objects.requireNonNull(kitchenService.createSnapshot(),
-                "KitchenService snapshot null döndü.");
+                "KitchenService returned a null snapshot.");
         if (current.revision() != proposal.sourceRevision()) {
-            throw new IllegalStateException("STALE_PLAN: Prova revision " + proposal.sourceRevision()
-                    + ", canlı mutfak revision " + current.revision()
-                    + ". Yeni görüntüyle tekrar prova yapın.");
+            throw new IllegalStateException("STALE_PLAN: Rehearsal revision " + proposal.sourceRevision()
+                    + ", live kitchen revision " + current.revision()
+                    + ". Run the rehearsal again with a fresh snapshot.");
         }
 
         RecoveryPlan approvedCopy = proposal.approve();

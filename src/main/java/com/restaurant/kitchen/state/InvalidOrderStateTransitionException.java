@@ -16,8 +16,8 @@ public class InvalidOrderStateTransitionException extends KitchenOperationExcept
     public InvalidOrderStateTransitionException(String orderId, OrderStatus currentStatus,
                                                 String action, String reason) {
         super(KitchenErrorCode.INVALID_TRANSITION,
-                "Sipariş " + orderId + " " + currentStatus + " durumunda; " + action
-                        + " yapılamaz. " + reason);
+                "Order " + orderId + " is " + currentStatus + "; cannot perform " + action
+                        + ". " + reason);
         this.orderId = orderId;
         this.currentStatus = currentStatus;
     }

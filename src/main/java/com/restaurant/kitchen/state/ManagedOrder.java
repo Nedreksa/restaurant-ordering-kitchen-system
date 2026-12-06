@@ -52,7 +52,7 @@ public final class ManagedOrder {
         this.minuteClock = Objects.requireNonNull(minuteClock, "minuteClock null olamaz.");
         for (OrderItem item : order.items()) {
             if (itemStatuses.putIfAbsent(item.itemId(), ItemStatus.QUEUED) != null) {
-                throw new IllegalArgumentException("Siparişte itemId tekrarlanıyor: " + item.itemId());
+                throw new IllegalArgumentException("Duplicate itemId in the order: " + item.itemId());
             }
         }
     }
@@ -153,7 +153,7 @@ public final class ManagedOrder {
         ItemStatus current = itemStatuses.get(itemId);
         if (!Arrays.asList(allowed).contains(current)) {
             throw new InvalidOrderStateTransitionException(orderId(), orderStatus,
-                    "kalem " + itemId + " geçişi", "Kalem " + current + " durumunda; beklenen: "
+                    "item " + itemId + " transition", "The item is " + current + "; expected: "
                     + Arrays.toString(allowed) + ".");
         }
     }
@@ -171,7 +171,7 @@ public final class ManagedOrder {
         String id = (itemId == null) ? "" : itemId.strip();
         if (!itemStatuses.containsKey(id)) {
             throw new KitchenOperationException(KitchenErrorCode.UNKNOWN_TASK,
-                    "Sipariş " + orderId() + " içinde kalem bulunamadı: " + itemId);
+                    "Item not found in order " + orderId() + ": " + itemId);
         }
         return id;
     }

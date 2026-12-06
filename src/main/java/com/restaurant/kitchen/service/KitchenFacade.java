@@ -78,7 +78,7 @@ public final class KitchenFacade implements KitchenService {
         Objects.requireNonNull(order, "order null olamaz.");
         if (orders.containsKey(order.orderId())) {
             throw new KitchenOperationException(KitchenErrorCode.DUPLICATE_ORDER,
-                    "Sipariş " + order.orderId() + " zaten mutfakta; ikinci kez kabul edilmez.");
+                    "Order " + order.orderId() + " is already in the kitchen; it cannot be accepted twice.");
         }
         ManagedOrder managed = new ManagedOrder(order, () -> simulatedMinute);
         router.route(order);
@@ -116,17 +116,17 @@ public final class KitchenFacade implements KitchenService {
         Objects.requireNonNull(plan, "plan null olamaz.");
         if (!plan.approved()) {
             throw new KitchenOperationException(KitchenErrorCode.PLAN_NOT_APPROVED,
-                    "Plan " + plan.planId() + " yönetici onayı taşımıyor; uygulanmadı.");
+                    "Plan " + plan.planId() + " has no manager approval; not applied.");
         }
         if (appliedPlanIds.contains(plan.planId())) {
             throw new KitchenOperationException(KitchenErrorCode.PLAN_ALREADY_APPLIED,
-                    "Plan " + plan.planId() + " daha önce uygulandı; ikinci kez uygulanmaz.");
+                    "Plan " + plan.planId() + " was already applied; it cannot be applied twice.");
         }
         if (plan.sourceRevision() != revision) {
             throw new KitchenOperationException(KitchenErrorCode.STALE_PLAN,
-                    "Plan " + plan.planId() + " revision " + plan.sourceRevision()
-                            + " için hesaplandı, mutfak şu an revision " + revision
-                            + ". Provayı yeniden yapın.");
+                    "Plan " + plan.planId() + " was computed for revision " + plan.sourceRevision()
+                            + ", the kitchen is now at revision " + revision
+                            + ". Run the rehearsal again.");
         }
         RecoveryReport report = planApplier.apply(plan, router);
         appliedPlanIds.add(plan.planId());
@@ -203,7 +203,7 @@ public final class KitchenFacade implements KitchenService {
      */
     public void advanceMinutes(int minutes) {
         if (minutes < 1) {
-            throw new IllegalArgumentException("Zaman en az 1 dakika ilerletilmelidir.");
+            throw new IllegalArgumentException("Time must advance by at least 1 minute.");
         }
         int next = Math.addExact(simulatedMinute, minutes);
         router.stations().values().forEach(station -> station.advance(minutes));
@@ -246,18 +246,18 @@ public final class KitchenFacade implements KitchenService {
 
     private ManagedOrder requireOrder(String orderId) {
         return findOrder(orderId).orElseThrow(() -> new KitchenOperationException(
-                KitchenErrorCode.UNKNOWN_ORDER, "Sipariş bulunamadı: " + orderId));
+                KitchenErrorCode.UNKNOWN_ORDER, "Order not found: " + orderId));
     }
 
     private KitchenStation requireStationOf(String taskId) {
         return router.stationOf(taskId).orElseThrow(() -> new KitchenOperationException(
-                KitchenErrorCode.UNKNOWN_TASK, "Görev bulunamadı: " + taskId));
+                KitchenErrorCode.UNKNOWN_TASK, "Task not found: " + taskId));
     }
 
     private static void requireActiveOrder(ManagedOrder order) {
         if (order.isTerminal()) {
             throw new KitchenOperationException(KitchenErrorCode.INVALID_TRANSITION,
-                    "Sipariş " + order.orderId() + " " + order.status() + " durumunda; görev işlenemez.");
+                    "Order " + order.orderId() + " is " + order.status() + "; the task cannot be processed.");
         }
     }
 }

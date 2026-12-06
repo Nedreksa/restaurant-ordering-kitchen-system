@@ -19,7 +19,7 @@ public record StrategyComparison(
     public StrategyComparison {
         Objects.requireNonNull(plan, "plan null olamaz.");
         if (!Double.isFinite(averageWaitChangeMinutes)) {
-            throw new IllegalArgumentException("Ortalama bekleme farkı sonlu olmalıdır.");
+            throw new IllegalArgumentException("The average wait difference must be finite.");
         }
         orderWaitChangeMinutes = immutableCopy(orderWaitChangeMinutes, "orderWaitChangeMinutes");
         tableWaitChangeMinutes = immutableCopy(tableWaitChangeMinutes, "tableWaitChangeMinutes");
@@ -27,10 +27,10 @@ public record StrategyComparison(
 
     private static <K extends Comparable<? super K>> Map<K, Integer> immutableCopy(Map<K, Integer> source,
                                                                                      String fieldName) {
-        Objects.requireNonNull(source, fieldName + " null olamaz.");
+        Objects.requireNonNull(source, fieldName + " must not be null.");
         TreeMap<K, Integer> sorted = new TreeMap<>();
-        source.forEach((key, value) -> sorted.put(Objects.requireNonNull(key, fieldName + " anahtarı null olamaz."),
-                Objects.requireNonNull(value, fieldName + " değeri null olamaz.")));
+        source.forEach((key, value) -> sorted.put(Objects.requireNonNull(key, fieldName + " key must not be null."),
+                Objects.requireNonNull(value, fieldName + " value must not be null.")));
         return Collections.unmodifiableMap(sorted);
     }
 }

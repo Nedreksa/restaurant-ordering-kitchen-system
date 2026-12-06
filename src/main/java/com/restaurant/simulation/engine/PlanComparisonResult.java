@@ -34,12 +34,12 @@ public record PlanComparisonResult(
                 || !disruptedFifo.scenario().filter(scenario::equals).isPresent()
                 || !impactReport.snapshotCapturedAt().equals(sourceSnapshot.capturedAt())
                 || !impactReport.scenario().equals(scenario)) {
-            throw new IllegalArgumentException("Karşılaştırma sonuçları aynı snapshot ve senaryoya dayanmalıdır.");
+            throw new IllegalArgumentException("Comparison results must be based on the same snapshot and scenario.");
         }
         Map<String, StrategyComparison> sorted = new TreeMap<>(
                 Objects.requireNonNull(strategies, "strategies null olamaz."));
         if (sorted.isEmpty()) {
-            throw new IllegalArgumentException("En az bir Strategy sonucu karşılaştırılmalıdır.");
+            throw new IllegalArgumentException("At least one Strategy result must be compared.");
         }
         sorted.forEach((name, comparison) -> {
             if (name == null || name.isBlank() || comparison == null
@@ -47,7 +47,7 @@ public record PlanComparisonResult(
                     || comparison.plan().sourceRevision() != sourceSnapshot.revision()
                     || !comparison.plan().scenario().equals(scenario)
                     || comparison.plan().approved()) {
-                throw new IllegalArgumentException("Strategy karşılaştırması ortak plan sözleşmesiyle eşleşmiyor.");
+                throw new IllegalArgumentException("The Strategy comparison does not match the shared plan contract.");
             }
             validateChanges(comparison, disruptedFifo);
         });
@@ -64,7 +64,7 @@ public record PlanComparisonResult(
     private StrategyComparison requireStrategy(String strategyName) {
         StrategyComparison comparison = strategies.get(Objects.requireNonNull(strategyName, "strategyName null olamaz."));
         if (comparison == null) {
-            throw new IllegalArgumentException("Karşılaştırmada Strategy bulunamadı: " + strategyName);
+            throw new IllegalArgumentException("Strategy not found in the comparison: " + strategyName);
         }
         return comparison;
     }
@@ -73,18 +73,18 @@ public record PlanComparisonResult(
         var plan = comparison.plan();
         if (!plan.waitTimesByOrder().keySet().equals(baseline.waitTimesByOrder().keySet())
                 || !plan.waitTimesByTable().keySet().equals(baseline.waitTimesByTable().keySet())) {
-            throw new IllegalArgumentException("Strategy ile aksaklıkta FIFO aynı sipariş ve masa kümesini kapsamalıdır.");
+            throw new IllegalArgumentException("The Strategy and FIFO under disruption must cover the same orders and tables.");
         }
         for (var entry : plan.waitTimesByOrder().entrySet()) {
             if (comparison.orderWaitChangeMinutes().get(entry.getKey())
                     != Math.subtractExact(entry.getValue(), baseline.waitTimesByOrder().get(entry.getKey()))) {
-                throw new IllegalArgumentException("Sipariş bekleme farkı plan metrikleriyle eşleşmiyor.");
+                throw new IllegalArgumentException("The order wait difference does not match the plan metrics.");
             }
         }
         for (var entry : plan.waitTimesByTable().entrySet()) {
             if (comparison.tableWaitChangeMinutes().get(entry.getKey())
                     != Math.subtractExact(entry.getValue(), baseline.waitTimesByTable().get(entry.getKey()))) {
-                throw new IllegalArgumentException("Masa bekleme farkı plan metrikleriyle eşleşmiyor.");
+                throw new IllegalArgumentException("The table wait difference does not match the plan metrics.");
             }
         }
         double expectedAverage = plan.averageWaitMinutes() - baseline.averageWaitMinutes();
@@ -92,7 +92,7 @@ public record PlanComparisonResult(
                 || comparison.maxTableSpreadChangeMinutes()
                 != Math.subtractExact(plan.maxTableSpreadMinutes(), baseline.maxTableSpreadMinutes())
                 || comparison.makespanChangeMinutes() != Math.subtractExact(maxWait(plan), baseline.makespanMinutes())) {
-            throw new IllegalArgumentException("Toplu Strategy farkları plan ve FIFO metrikleriyle eşleşmiyor.");
+            throw new IllegalArgumentException("Aggregate Strategy differences do not match the plan and FIFO metrics.");
         }
     }
 

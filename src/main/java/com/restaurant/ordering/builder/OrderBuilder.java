@@ -81,8 +81,10 @@ public final class OrderBuilder {
                 throw new InvalidOrderException(
                         "Quantity must be at least 1 (" + p.menuItem().getName() + "): " + p.quantity());
             }
+            // One order line is a serial preparation batch: unit time x quantity (see PROJECT_GUIDE).
+            int lineMinutes = Math.multiplyExact(p.menuItem().getPrepTimeMinutes(), p.quantity());
             items.add(new OrderItem(UUID.randomUUID().toString(), p.menuItem(), p.quantity(), p.notes(),
-                    p.menuItem().getPrepTimeMinutes(), p.menuItem().getStationType()));
+                    lineMinutes, p.menuItem().getStationType()));
             total = total.add(p.menuItem().getPrice().multiply(BigDecimal.valueOf(p.quantity())));
         }
         return new Order(UUID.randomUUID().toString(), tableNumber, items, LocalDateTime.now(),

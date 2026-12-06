@@ -43,7 +43,7 @@ public final class RecoverySimulationEngine {
         this.durationEstimator = Objects.requireNonNull(durationEstimator, "durationEstimator null olamaz.");
         Objects.requireNonNull(strategies, "strategies null olamaz.");
         if (strategies.isEmpty()) {
-            throw new IllegalArgumentException("En az bir recovery Strategy kaydedilmelidir.");
+            throw new IllegalArgumentException("At least one recovery Strategy must be registered.");
         }
         List<RecoveryPlanningStrategy> copy = List.copyOf(strategies);
         Set<String> names = new HashSet<>();
@@ -52,7 +52,7 @@ public final class RecoverySimulationEngine {
             String name = requiredText(strategy.name(), "Strategy name");
             requiredText(strategy.purpose(), "Strategy purpose");
             if (!names.add(name)) {
-                throw new IllegalArgumentException("Strategy adları karşılaştırma içinde benzersiz olmalıdır: " + name);
+                throw new IllegalArgumentException("Strategy names must be unique within a comparison: " + name);
             }
         }
         this.strategies = copy;
@@ -76,9 +76,9 @@ public final class RecoverySimulationEngine {
             String expectedName = requiredText(strategy.name(), "Strategy name");
             String expectedPurpose = requiredText(strategy.purpose(), "Strategy purpose");
             RecoveryPlan plan = Objects.requireNonNull(strategy.plan(snapshot, scenario, impact),
-                    "Strategy null plan döndü: " + expectedName);
+                    "Strategy returned a null plan: " + expectedName);
             if (!expectedName.equals(strategy.name()) || !expectedPurpose.equals(strategy.purpose())) {
-                throw new IllegalArgumentException("Strategy adı veya amacı çalışma sırasında değişti: " + expectedName);
+                throw new IllegalArgumentException("Strategy name or purpose changed while running: " + expectedName);
             }
             plan.validateFor(snapshot, scenario, expectedName);
             DurationEstimate planned = validateAndEstimatePlan(snapshot, scenario, impact, plan, expectedName);
@@ -96,13 +96,13 @@ public final class RecoverySimulationEngine {
         Set<String> taskIds = new HashSet<>();
         for (PlannedTaskEntry entry : plan.plannedTasks()) {
             if (!taskIds.add(entry.taskId())) {
-                throw invalidPlan(strategyName, "görev kimliği tekrarlanıyor: " + entry.taskId());
+                throw invalidPlan(strategyName, "duplicate task id: " + entry.taskId());
             }
             KitchenTaskSnapshot original = queued.get(entry.taskId());
             if (original == null || original.stationType() != entry.stationType()
                     || !original.orderId().equals(entry.orderId())
                     || original.tableNumber() != entry.tableNumber()) {
-                throw invalidPlan(strategyName, "görev kimliği, siparişi, masası veya istasyonu snapshot ile uyuşmuyor: "
+                throw invalidPlan(strategyName, "task id, order, table or station does not match the snapshot: "
                         + entry.taskId());
             }
             byStation.computeIfAbsent(entry.stationType(), ignored -> new ArrayList<>()).add(entry);
@@ -110,7 +110,7 @@ public final class RecoverySimulationEngine {
         if (!taskIds.equals(queued.keySet())) {
             Set<String> missing = new HashSet<>(queued.keySet());
             missing.removeAll(taskIds);
-            throw invalidPlan(strategyName, "bekleyen görev kümesi eksik veya fazla: " + missing);
+            throw invalidPlan(strategyName, "the set of waiting tasks is incomplete or has extras: " + missing);
         }
 
         Map<StationType, List<String>> queueOrder = new EnumMap<>(StationType.class);
@@ -121,14 +121,14 @@ public final class RecoverySimulationEngine {
             for (int index = 0; index < entries.size(); index++) {
                 PlannedTaskEntry entry = entries.get(index);
                 if (entry.newQueuePosition() != index) {
-                    throw invalidPlan(strategyName, "istasyon sırası 0'dan kesintisiz değil: " + station.stationType());
+                    throw invalidPlan(strategyName, "station order is not continuous from 0: " + station.stationType());
                 }
                 ids.add(entry.taskId());
             }
             queueOrder.put(station.stationType(), List.copyOf(ids));
         }
         if (!plan.affectedOrderIds().equals(impact.affectedOrderIds())) {
-            throw invalidPlan(strategyName, "etkilenen sipariş listesi ImpactReport ile eşleşmiyor.");
+            throw invalidPlan(strategyName, "the affected order list does not match the ImpactReport.");
         }
 
         DurationEstimate estimate = durationEstimator.estimate(snapshot, scenario, queueOrder);
@@ -139,14 +139,14 @@ public final class RecoverySimulationEngine {
             if (timing == null || timing.startOffsetMinutes() == null
                     || timing.startOffsetMinutes() != entry.estimatedStartMinute()
                     || timing.endOffsetMinutes() != entry.estimatedEndMinute()) {
-                throw invalidPlan(strategyName, "görev tahmini ortak DurationEstimator ile uyuşmuyor: " + entry.taskId());
+                throw invalidPlan(strategyName, "the task estimate does not match the shared DurationEstimator: " + entry.taskId());
             }
         }
         if (!plan.waitTimesByOrder().equals(estimate.waitTimesByOrder())
                 || !plan.waitTimesByTable().equals(estimate.waitTimesByTable())
                 || plan.maxTableSpreadMinutes() != estimate.maxTableSpreadMinutes()
                 || Math.abs(plan.averageWaitMinutes() - estimate.averageWaitMinutes()) > METRIC_TOLERANCE) {
-            throw invalidPlan(strategyName, "plan metrikleri ortak DurationEstimator ile uyuşmuyor.");
+            throw invalidPlan(strategyName, "plan metrics do not match the shared DurationEstimator.");
         }
         return estimate;
     }
@@ -165,7 +165,7 @@ public final class RecoverySimulationEngine {
     private static <K extends Comparable<? super K>> Map<K, Integer> subtract(Map<K, Integer> value,
                                                                                 Map<K, Integer> baseline) {
         if (!value.keySet().equals(baseline.keySet())) {
-            throw new IllegalArgumentException("Strateji ve FIFO aynı sipariş/masa kümesini kapsamalıdır.");
+            throw new IllegalArgumentException("The strategy and FIFO must cover the same orders/tables.");
         }
         Map<K, Integer> changes = new TreeMap<>();
         value.forEach((key, minutes) -> changes.put(key, Math.subtractExact(minutes, baseline.get(key))));
@@ -173,12 +173,12 @@ public final class RecoverySimulationEngine {
     }
 
     private static IllegalArgumentException invalidPlan(String strategyName, String detail) {
-        return new IllegalArgumentException("" + strategyName + " geçersiz RecoveryPlan döndürdü: " + detail);
+        return new IllegalArgumentException("" + strategyName + " returned an invalid RecoveryPlan: " + detail);
     }
 
     private static String requiredText(String value, String fieldName) {
         if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException(fieldName + " boş olamaz.");
+            throw new IllegalArgumentException(fieldName + " must not be blank.");
         }
         return value;
     }

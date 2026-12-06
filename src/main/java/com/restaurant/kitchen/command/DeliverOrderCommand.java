@@ -18,11 +18,11 @@ public final class DeliverOrderCommand implements KitchenCommand {
     @Override
     public String execute() {
         kitchen.deliverOrder(orderId);
-        return "Sipariş " + orderId + " teslim edildi.";
+        return "Order " + orderId + " delivered.";
     }
 
     @Override
     public String description() {
-        return "Siparişi teslim et: " + orderId;
+        return "Deliver order: " + orderId;
     }
 }

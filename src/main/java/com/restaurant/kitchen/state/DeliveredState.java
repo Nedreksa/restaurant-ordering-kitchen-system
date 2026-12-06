@@ -19,7 +19,7 @@ public final class DeliveredState extends AbstractOrderState {
 
     @Override
     public String description() {
-        return "Sipariş teslim edildi; son durum.";
+        return "Order delivered; final state.";
     }
 
     @Override

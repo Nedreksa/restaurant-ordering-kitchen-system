@@ -27,15 +27,15 @@ class SimulationCliHandlerTest {
         });
         assertEquals(6, reads.get());
         for (var example : ScenarioCatalog.examples()) {
-            assertTrue(output.contains("SENARYO: " + example.scenario().name()));
-            assertTrue(output.contains("Önerilen ilk adım: " + example.immediateAction()));
-            assertTrue(output.contains("Toparlanma hedefi: " + example.recoveryFocus()));
-            assertTrue(output.contains("Model varsayımı: " + example.modelAssumption()));
+            assertTrue(output.contains("SCENARIO: " + example.scenario().name()));
+            assertTrue(output.contains("Suggested first step: " + example.immediateAction()));
+            assertTrue(output.contains("Recovery goal: " + example.recoveryFocus()));
+            assertTrue(output.contains("Model assumption: " + example.modelAssumption()));
         }
         assertEquals(DemoKitchenSnapshots.presentationExample(), snapshot);
-        assertTrue(output.contains("canlı kuyruk değiştirilmez"));
-        assertTrue(output.contains("ORD-1 | 8 dk | 13 dk | +5 dk"));
-        assertTrue(output.contains("Ortalama kalan tamamlanma: 8.60 -> 10.60 dk"));
+        assertTrue(output.contains("the live queue is never changed"));
+        assertTrue(output.contains("ORD-1 | 8 min | 13 min | +5 min"));
+        assertTrue(output.contains("Average remaining completion: 8.60 -> 10.60 min"));
     }
 
     @Test
@@ -46,17 +46,17 @@ class SimulationCliHandlerTest {
             return DemoKitchenSnapshots.presentationExample();
         });
         assertEquals(1, reads.get());
-        assertTrue(output.contains("Listeden geçerli bir numara seçin."));
-        assertTrue(output.contains("SENARYO: Fritöz açılıyor ama eski hızına dönemiyor"));
+        assertTrue(output.contains("Choose a valid number from the list."));
+        assertTrue(output.contains("SCENARIO: Fryer reopens but cannot return to its old speed"));
     }
 
     @Test
     void emptyKitchenDoesNotReceiveInapplicableOutageInstructions() {
         String output = run("1\n0\n", this::emptyKitchen);
-        assertTrue(output.contains("hedef istasyonda etkilenecek hazırlık işi yok"));
-        assertTrue(output.contains("Canlı kuyruğa müdahale etme"));
+        assertTrue(output.contains("target station has no preparation task to affect"));
+        assertTrue(output.contains("do not touch the live queue"));
         assertFalse(output.contains(ScenarioCatalog.examples().getFirst().immediateAction()));
-        assertFalse(output.contains("Toparlanma hedefi:"));
+        assertFalse(output.contains("Recovery goal:"));
     }
 
     @Test
@@ -65,7 +65,7 @@ class SimulationCliHandlerTest {
         String output = run("1\n1\n0\n", () -> reads.getAndIncrement() == 0
                 ? emptyKitchen() : DemoKitchenSnapshots.presentationExample());
         assertEquals(2, reads.get());
-        assertTrue(output.contains("Canlı kuyruğa müdahale etme"));
+        assertTrue(output.contains("do not touch the live queue"));
         assertTrue(output.contains(ScenarioCatalog.examples().getFirst().immediateAction()));
     }
 
@@ -88,10 +88,10 @@ class SimulationCliHandlerTest {
     @Test
     void explainsRejectedSnapshotAndLetsTheUserReturnToTheMenu() {
         String output = run("1\n0\n", () -> {
-            throw new IllegalArgumentException("Örnek tutarsız görüntü");
+            throw new IllegalArgumentException("Example inconsistent snapshot");
         });
-        assertTrue(output.contains("Prova oluşturulamadı: Örnek tutarsız görüntü"));
-        assertFalse(output.contains("Önerilen ilk adım:"));
+        assertTrue(output.contains("Rehearsal could not be created: Example inconsistent snapshot"));
+        assertFalse(output.contains("Suggested first step:"));
     }
 
     private KitchenSnapshot emptyKitchen() {

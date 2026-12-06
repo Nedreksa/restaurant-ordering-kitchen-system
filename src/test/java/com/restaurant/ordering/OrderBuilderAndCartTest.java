@@ -37,7 +37,8 @@ class OrderBuilderAndCartTest {
         assertEquals(new BigDecimal("180.00"), order.totalPrice());
         assertEquals(OrderPriority.NORMAL, order.priority());
         assertEquals(2, order.items().size());
-        assertEquals(7, order.items().get(0).totalPrepTimeMinutes());
+        assertEquals(14, order.items().get(0).totalPrepTimeMinutes()); // (6 + 1 cheese) x 2
+        assertEquals(6, order.items().get(1).totalPrepTimeMinutes());
         assertEquals(StationType.FRYER, order.items().get(0).stationType());
         assertEquals("light salt", order.items().get(0).itemNotes());
         assertTrue(!order.orderId().isBlank());

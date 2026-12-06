@@ -14,7 +14,7 @@ public record DisruptionComparison(DurationEstimate baseline, DurationEstimate d
         if (!baseline.sourceSnapshot().equals(disrupted.sourceSnapshot())
                 || baseline.scenario().isPresent() || disrupted.scenario().isEmpty()
                 || !baseline.waitTimesByOrder().keySet().equals(disrupted.waitTimesByOrder().keySet())) {
-            throw new IllegalArgumentException("Karşılaştırma aynı görüntüye ve siparişlere dayanmalıdır.");
+            throw new IllegalArgumentException("The comparison must be based on the same snapshot and orders.");
         }
     }
 

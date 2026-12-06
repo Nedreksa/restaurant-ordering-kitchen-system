@@ -18,11 +18,11 @@ public final class StartPreparationCommand implements KitchenCommand {
     @Override
     public String execute() {
         kitchen.startTask(taskId);
-        return "Görev " + taskId + " hazırlanmaya başladı.";
+        return "Task " + taskId + " started preparing.";
     }
 
     @Override
     public String description() {
-        return "Görevi başlat: " + taskId;
+        return "Start task: " + taskId;
     }
 }
