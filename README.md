@@ -2,53 +2,85 @@
 
 Java 21 + Maven + JUnit 5 ile geliştirilen konsol tabanlı restoran sipariş ve mutfak yönetim sistemi.
 
-## İlk Kurulum (her ekip üyesi bir kez yapar)
+Projenin ayırt edici özelliği **Prova ve Kurtarma Modu**: yönetici canlı mutfağın değişmez görüntüsünde bir aksaklığı dener, normal ve aksaklık altındaki kuyrukları iki kurtarma stratejisiyle karşılaştırır, seçtiği senaryoyu ve planı açık onayla uygular. Karşılaştırma, hızlanan ve daha fazla bekleyen masaları gerekçeleriyle gösterir.
 
-1. **JDK 21** kur (Eclipse Temurin 21 veya Oracle JDK 21). Kontrol: `java --version`
-2. **Git** kur ve GitHub hesabınla bağla. Collaborator davetini e-postandan kabul et.
-3. Depoyu klonla ve `dev` dalına geç:
+## Geliştirme durumu ve başlangıç rehberi
 
-        git clone https://github.com/Nedreksa/restaurant-ordering-kitchen-system.git
-        cd restaurant-ordering-kitchen-system
-        git checkout dev
+Proje geliştirme aşamasındadır. Üye 3'ün altı hazır senaryosu, salt okunur etki analizi, FIFO süre tahminleri, iki kurtarma Strategy'si ve aynı snapshot'ta dört yönlü plan karşılaştırması simülasyon modülündedir. `ScenarioPresentationDemo`, karşılaştırma menüsünü beş istasyonlu örnek mutfakta çalıştırır. `RecoveryPlanApprovalCliHandler` karşılaştırılmış bir planı seçme ve açık onay alma akışını sunar; `RecoveryPlanApprovalService` onaylı kopyayı `KitchenService` sınırına iletir. [Senaryo rehberi](docs/simulation/SCENARIOS.md), [süre hesabı/model geçişi](docs/simulation/DURATION_ESTIMATES.md), [karşılaştırma CLI sözleşmesi](docs/simulation/TASK_10.md) ve [onay akışı](docs/simulation/TASK_11.md) kapsamı ve sınırları açıklar. Main şu anda yalnızca proje başlığını yazdırır; sipariş/mutfak entegrasyonu, gerçek mutfak servisi ve tüm akışın Main'e bağlanması bu checkout'ta tamamlanmamıştır.
 
-4. Derle ve testleri çalıştır (Maven kurmana gerek yok, wrapper dahil):
-    - Windows: `.\mvnw.cmd clean test`
-    - macOS/Linux: `./mvnw clean test`
+**Kodlamadan önce [proje geliştirme rehberini](docs/PROJECT_GUIDE.md) okuyun.** Bu belge ürün kapsamını, üç modülün sınırlarını, süre/fiyat/durum kurallarını, P0 ortak sözleşme revizyonunu, iki planlama algoritmasını, sayısal demo verisini ve kabul ölçütlerini belirler.
 
-   Sonunda `BUILD SUCCESS` görmelisin.
+| Modül | Sorumluluk | Kalıplar |
+|---|---|---|
+| `com.restaurant.ordering` | Menü, eklentiler, sepet ve doğrulanmış sipariş | Decorator, Builder |
+| `com.restaurant.kitchen` | Canlı istasyon kuyrukları, yaşam döngüsü, komutlar ve plan uygulama | State, Command |
+| `com.restaurant.simulation` | Salt okunur prova, etki hesabı, alternatif planlar ve yönetici onayı | Strategy |
+| `com.restaurant.common` | Paylaşılan sözleşmeler ve değişmez modeller | Ekipçe yönetilir |
+| `com.restaurant.app` | Main, CLI bağlantıları ve demo yükleme/sıfırlama | Entegrasyon alanı |
 
-## Çalıştırma
+İlk sürüm tek süreçte bellek içi veriyle çalışır. Ödeme, POS, veritabanı ve gerçek kimlik doğrulama kapsam dışıdır. Süreler örnek veriyle üretilen tahminlerdir.
 
-Windows:
+## İlk kurulum
 
-    .\mvnw.cmd clean package
-    java -cp target/classes com.restaurant.app.Main
+1. JDK 21 kurun; `java --version` ile kontrol edin.
+2. Git kurun, GitHub collaborator davetini kabul edin.
+3. Depoyu klonlayıp dev dalına geçin:
+
+```bash
+git clone https://github.com/Nedreksa/restaurant-ordering-kitchen-system.git
+cd restaurant-ordering-kitchen-system
+git switch dev
+```
+
+Maven'ı ayrıca kurmak gerekmez; Wrapper depodadır. İlk çalıştırmada Maven/bağımlılık indirmeleri için ağ gerekir.
+
+## Derleme, test ve çalıştırma
 
 macOS/Linux:
 
-    ./mvnw clean package
-    java -cp target/classes com.restaurant.app.Main
+```bash
+./mvnw clean test
+./mvnw clean package
+java -cp target/classes com.restaurant.app.Main
+```
 
-## Dal Kuralları
+Windows PowerShell:
 
-- `main` ve `dev` dallarına **doğrudan push yapılmaz**; her şey Pull Request ile gider.
-- Herkes kendi özellik dalında çalışır:
-    - Üye 1: `feature/uye1-ordering` (paket: `com.restaurant.ordering`)
-    - Üye 2: `feature/uye2-kitchen` (paket: `com.restaurant.kitchen`)
-    - Üye 3: `feature/uye3-simulation` (paket: `com.restaurant.simulation`)
-- Herkes yalnızca kendi paketindeki dosyalara dokunur.
-- `com.restaurant.common` ortak sözleşmedir; ekip onayı olmadan değiştirilmez.
-- Özellik dalını `dev` üzerinden aç:
+```powershell
+.\mvnw.cmd clean test
+.\mvnw.cmd clean package
+java -cp target/classes com.restaurant.app.Main
+```
 
-        git checkout dev
-        git pull origin dev
-        git checkout -b feature/uyeX-modul
+BUILD SUCCESS derleme/test sonucudur; tüm hedef özelliklerin tamamlandığını göstermez. Geliştirme sırasında geçen kabul senaryolarını PR'da belirtin.
 
-## Her Oturumda
+## Dal ve paket kuralları
 
-1. `git pull origin dev` ile güncel hali al ve kendi dalına aktar.
-2. Küçük, bağımsız parçalar halinde geliştir.
-3. Commit öncesi `mvnw clean test` yeşil olmalı.
-4. Commit mesajı: `feat(modül): ...`, `test(modül): ...`, `fix(modül): ...`, `refactor(modül): ...`, `chore(common): ...`
-5. Dalını push et ve `dev` hedefli Pull Request aç.
+- `main` ve `dev` dallarına doğrudan push yapılmaz; değişiklikler PR ile gider. Özellik PR'larının hedefi `dev`dir.
+- Modül dalları: `feature/uye1-ordering`, `feature/uye2-kitchen`, `feature/uye3-simulation`; kısa iş dalları bu alan adlarını temel alabilir.
+- Herkes kendi modül paketinde ve ilgili testlerinde çalışır. Başka modülün somut sınıfına bağımlılık kurulmaz.
+- `common`, `app` ve ortak doküman değişiklikleri aynı anda çakışacak biçimde yapılmaz; ekip koordinasyonuyla ayrı PR açılır. Common sözleşmesi ekipçe değerlendirilmeden değiştirilmez.
+- P0 snapshot zamanlama revizyonu bu görevde eklendi; ortak constructor değişiklikleri ekipçe birlikte alınmalıdır. RecoveryPlan ve sipariş kuralları için kalan P0 işleri ilgili özelliklerden önce tamamlanır. Test fixture/stub'larıyla modüller paralel çalışır.
+
+Yeni özellik dalı:
+
+```bash
+git switch dev
+git pull --ff-only origin dev
+git switch -c feature/uyeX-modul
+```
+
+Her oturumda kendi özellik dalınızdayken güncel dev değişikliklerini alın:
+
+```bash
+git fetch origin
+git merge origin/dev
+```
+
+Küçük değişikliklerle ilerleyin, ilgili testleri çalıştırın ve PR açıklamasında sonuçları yazın. Commit örnekleri: `feat(ordering): ...`, `test(kitchen): ...`, `fix(simulation): ...`, `docs: ...`. PR şablonundaki kabul ölçütlerini ve common değişikliği kontrolünü doldurun.
+
+## Demo ve teslim hedefi
+
+Hedef demo; özelleştirilmiş sipariş, istasyon yönlendirmesi, geçerli/geçersiz durum geçişi, fritöz kesintisi provası, dört plan karşılaştırması, iptal, onay ve eski planın reddini kapsar. Tekrarlanabilir veri ve beklenen sayılar [rehberde](docs/PROJECT_GUIDE.md) bulunur.
+
+Son teslim 10 Aralık 2026; ekip içi son kontrol 9 Aralık. Tasarım raporu, beş kalıp eşleme/trade-off açıklaması, genel sınıf diyagramı, kalıp başına sequence diagram, AI kullanım beyanı ve tüm üyelerin konuştuğu en çok 10 dakikalık İngilizce liste dışı YouTube videosu hazırlanacaktır. Henüz tamamlanmayan teslimler rehberde işaretlenmemiş kontrol listesi olarak tutulur.
