@@ -168,6 +168,8 @@ Sunum için Main'de Builder/Decorator kullanan gerçek bir sipariş verin veya b
 
 ## 8. Kalıplar, gerekçeler ve UML hedefi
 
+Beş kalıbın projedeki somut kullanımı, seçilme nedeni, alternatifleri ve ödünleşimleri [Design Pattern Explanations and Trade-offs](design/PATTERN_EXPLANATIONS.md) belgesinde açıklanır. Aşağıdaki tablo kalıpların sınıf rollerini eşler; UML diyagramları ve mapping tablosunun son teslim sürümü ekipte ayrıca güncellenmelidir.
+
 | Kalıp | Katılımcılar ve önerilen sınıflar | Somut problem, alternatif ve maliyet |
 |---|---|---|
 | Builder | Builder: OrderBuilder; Product: Order; optional Director: OrderDirector | Eksik/çok parametreli siparişi doğrular. Uzun constructor daha kısa ama çağıranın toplam/kimlik kurallarını tekrar etmesine neden olur. Ek builder sınıfı ve doğrulama gerektirir. |
