@@ -2,7 +2,7 @@
 
 Restaurant Ordering and Kitchen Management System | Karar sürümü: 1 | 27 Kasım 2026
 
-> Bu belge geliştirme için tasarım sözleşmesidir. Üye 3 ilerlemesi [görev 07](simulation/TASK_07.md), [süre hesabı](simulation/DURATION_ESTIMATES.md), [karşılaştırma CLI'ı](simulation/TASK_10.md) ve [onay akışı](simulation/TASK_11.md) notlarında izlenir. Senaryo seçimi, etki analizi, süre tahmini, iki kurtarma Strategy'si, dört yönlü karşılaştırma ve seçilmiş planı açık onayla KitchenService'e ileten handler mevcuttur. Concrete KitchenService, atomik canlı uygulama ve Main'e uçtan uca bağlantı tamamlanmalıdır. P0'nun süre hesabı için gerekli snapshot alanları eklendi; kurtarma planı ve diğer ortak kurallar aşağıda izlenir. Eksik ortak alanlar kopya DTO veya sessiz varsayımlarla aşılmaz.
+> Bu belge geliştirme ve teslim için tasarım sözleşmesidir. Üye 3 ilerlemesi [görev 07](simulation/TASK_07.md), [süre hesabı](simulation/DURATION_ESTIMATES.md), [karşılaştırma CLI'ı](simulation/TASK_10.md) ve [onay akışı](simulation/TASK_11.md) notlarında izlenir. `Main`, sipariş, mutfak ve yönetici CLI ekranlarını tek bir `KitchenFacade` ve tek `Scanner` ile bağlar. Siparişler gerçek mutfak servisine gider; simülasyon aynı mutfağın değişmez görüntüsünden plan üretir; uygulama yalnızca açık yönetici onayından sonra gerçekleşir. Adım adım kullanım [uçtan uca demo rehberindedir](INTEGRATION_DEMO.md). Eksik ortak alanlar kopya DTO veya sessiz varsayımlarla aşılmaz.
 
 ## 1. Ürün ve kapsam
 
@@ -20,9 +20,9 @@ Müşteri ürününü özelleştirip sipariş verir; mutfak ürünleri istasyonl
 | `kitchen` | Tek canlı veri kaynağı; istasyonlar, State, Command, KitchenService uygulaması ve KitchenCliHandler | Sabit Order verileri ile test |
 | `simulation` | Senaryo, etki analizi, süre hesabı, iki Strategy, karşılaştırma ve SimulationCliHandler | Değişmez KitchenSnapshot fixture'ı ve çağrı sayan KitchenService stub'ı |
 | `common` | Paylaşılan arayüzler, enum'lar, değişmez modeller ve ortak hata sözleşmesi | P0 tek PR; sonraki değişiklikler ekipçe değerlendirilir |
-| `app` | Main, tek Scanner, servislerin bağlanması, ortak demo yükleme/sıfırlama | Küçük entegrasyon PR'ı; modül iş mantığı içermez |
+| `app` | Main, tek Scanner, servislerin bağlanması, sunum siparişi yükleme | Composition root; modül iş mantığı içermez |
 
-Hiçbir iş modülü diğer iş modülünün somut sınıflarını import etmez. `Main` hepsini oluşturup bağlayabilir. `OrderingService` yalnızca constructor ile verilen KitchenService'e sipariş gönderir. RecoverySimulationEngine aynı arayüzden görüntü alır ve onaylı plan gönderir. Canlı mutfak listeleri dışarı açılmaz.
+Hiçbir iş modülü diğer iş modülünün somut sınıflarını import etmez. `Main` tek gerçek `KitchenFacade` oluşturur ve bunu `OrderingService`, `KitchenCliHandler` ve `RecoveryPlanApprovalService` ile paylaşır. `OrderingService` siparişi bu mutfağa gönderir; `RecoverySimulationEngine` aynı mutfaktan değişmez görüntü alır. Onay servisi planı yine aynı mutfak sözleşmesine iletir. `Main` kullanıcılardan tek `Scanner` alır ve her CLI ekranına aynı örneği verir. Canlı mutfak listeleri dışarı açılmaz.
 
 Her CLI işleyicisi `run(Scanner input, PrintStream output)` yüzeyi sunar. Scanner'ı Main oluşturur; işleyiciler kapatmaz. CLI sayı/metin hatalarını yakalar; hesaplayıcılarda System.in/out kullanılmaz. Mutfak CLI'ı kendi paketindeki KitchenOperations yüzeyini kullanır: `startTask(taskId)`, `completeTask(taskId)`, `deliverOrder(orderId)`, `cancelOrder(orderId)`, `advanceMinutes(minutes)`. Bunlar Command nesnelerine devredilir. KitchenService'in mevcut dört metodu korunur.
 
@@ -30,18 +30,23 @@ Her CLI işleyicisi `run(Scanner input, PrintStream output)` yüzeyi sunar. Scan
 flowchart LR
   Main --> OrderingCliHandler
   Main --> KitchenCliHandler
-  Main --> SimulationCliHandler
+  Main --> SimulationWorkflowCliHandler
   OrderingCliHandler --> OrderingService
   OrderingService --> KitchenService
+  SimulationWorkflowCliHandler --> SimulationCliHandler
+  SimulationWorkflowCliHandler --> RecoveryPlanApprovalCliHandler
   SimulationCliHandler --> RecoverySimulationEngine
   RecoverySimulationEngine --> KitchenService
-  KitchenCliHandler --> KitchenOperations
+  RecoveryPlanApprovalCliHandler --> RecoveryPlanApprovalService
+  RecoveryPlanApprovalService --> KitchenService
+  KitchenCliHandler --> CommandKitchenOperations
+  CommandKitchenOperations --> KitchenFacade
   KitchenService --> KitchenFacade
-  KitchenOperations --> KitchenFacade
+  KitchenCliHandler --> KitchenFacade
   KitchenFacade --> LiveKitchen[Canlı mutfak ve durumlar]
 ```
 
-Bu mimari hedefidir. Yeni servisler önce kendi modüllerinde uygulanır; yalnızca gerçekten paylaşılan veri common'a alınır. Stub'lar test kaynaklarında bulunur; üretim başlangıcı yanlışlıkla stub bağlamaz. `app` değişikliği için ekip bir entegrasyon sorumlusu belirler; bu belge kişilere görev atamaz.
+Bu akış `Main` içindeki uygulama bileşimidir. Sunum siparişleri `OrderDirector` ve `OrderingService` üzerinden gerçek mutfağa yüklenir; mutfak ekranındaki sahte onaylı plan komutu uygulamanın ana akışında kapalıdır. Stub'lar test kaynaklarında kalır; uygulama başlangıcı gerçek `KitchenFacade` kullanır. Bu belge kişilere görev atamaz.
 
 ## 3. Ortak veri ve zaman kuralları
 
@@ -54,18 +59,18 @@ Bu mimari hedefidir. Yeni servisler önce kendi modüllerinde uygulanır; yalnı
 - Tahmini plan başlangıç/bitiş değerleri snapshot anına göre **göreli dakikadır**: 0 şimdi, 5 beş dakika sonra. Kuyruk konumları istasyon başına 0'dan başlar ve kesintisizdir. Map iterasyon sırasına güvenilmez; eşitlikler sabit istasyon sırası, eski kuyruk konumu ve taskId ile çözülür.
 - Koleksiyonlar savunmacı kopyalanır. Snapshot'ta canlı KitchenTask referansı bulunmaz. İstasyon map anahtarı ve iç stationType eşleşir; görevler doğru istasyonda ve yalnızca bir listede yer alır; aktif görev sayısı kapasiteyi aşmaz.
 
-### P0: mevcut sözleşmede uygulanacak küçük, ortak revizyon
+### P0: ortak sözleşme revizyonu
 
-Snapshot zamanlama alanları bu görev branch'inde kod/test/fixture'larla birlikte güncellenmiştir; ortak değişiklikler ekip incelemesine taslak PR ile sunulur. RecoveryPlan ve sipariş kuralları gibi kalan P0 işleri aşağıda ayrıca belirtilir. Diğer üyeler yeni imzaları birlikte almalıdır; farklı DTO sürümleriyle entegrasyon yapılmaz. Ayrıntılı geçiş kuralları [süre hesabı notundadır](simulation/DURATION_ESTIMATES.md).
+Tablodaki sözleşmeler `main` üzerindeki uygulama koduyla karşılaştırılmıştır. Snapshot, senaryo ve recovery-plan doğrulamaları ortak constructor'larda uygulanır. Sipariş Builder'ı toplam fiyat ve adet çarpımlı hazırlık süresini üretir; modeller temel alanları doğrular. Modeller `OrderItem.stationType` değerinin ürün istasyonuyla, satır süresinin `birim süre × adet` ile veya `Order.totalPrice` değerinin satır toplamıyla eşleştiğini ayrıca zorlamaz. Ayrıntılı süre kuralları [süre hesabı notundadır](simulation/DURATION_ESTIMATES.md).
 
 | Model | Alan / kural | Durum |
 |---|---|---|
-| KitchenSnapshot | `long revision`, `int simulatedMinute`; negatif olamaz | Süre hesabı branch'inde eklendi |
-| StationSnapshot | `int outageRemainingMinutes`, `List<KitchenTaskSnapshot> readyTasks`; liste/durum/kapasite doğrulaması | Süre hesabı branch'inde eklendi |
-| KitchenTaskSnapshot | `Integer readyAtMinute`; READY için geçerli geçmiş zaman, diğer durumlarda null | Süre hesabı branch'inde eklendi |
-| DisruptionScenario | Double.isFinite ve çarpan >= 1 | Ortak constructor'da doğrulanıyor |
-| RecoveryPlan | `long sourceRevision`, `DisruptionScenario scenario`; metrik/plan tutarlılığı | `feature/uye3-08-plan-contracts` dalında eklendi |
-| Order / OrderItem | Fiyat, adet/süre, istasyon ve değişmez ürün kuralları | Ortak sipariş revizyonu bekliyor |
+| KitchenSnapshot | `long revision`, `int simulatedMinute`; negatif olamaz | Uygulanmış ve main'de |
+| StationSnapshot | Kesinti, kapasite ve görev listesi/durum/konum doğrulaması | Uygulanmış ve main'de |
+| KitchenTaskSnapshot | `readyAtMinute`; READY ve diğer durumlar için zaman tutarlılığı | Uygulanmış ve main'de |
+| DisruptionScenario | Sonlu çarpan ve `loadMultiplier >= 1` | Uygulanmış ve main'de |
+| RecoveryPlan | `sourceRevision`, senaryo, metrik/görev tutarlılığı ve onaysız başlangıç | Uygulanmış ve main'de |
+| Order / OrderItem | Pozitif masa/adet/süre, temel değişmezlik; Builder toplam ve adetli süreyi hesaplar | Kısmen uygulanmış; ürün-istasyon ve model düzeyindeki adet-süre tutarlılığı ayrıca ele alınmalı |
 
 `operational`, `outageRemainingMinutes == 0` ile tutarlı tutulur. Başlanmamış iş QUEUED veya DELAYED listesinde, başlamış iş IN_PROGRESS listesinde, tamamlanmış ama henüz teslim edilmemiş iş readyTasks içindedir. READY kalanı 0'dır. Bekleyen işin kalanı pozitiftir; IN_PROGRESS kalan süre 0, MarkReady komutunu bekleyen tamamlanmış hazırlık olabilir ve yeni kesintiyle tekrar gecikmez. Teslim/iptal edilen siparişin görevlerini planlama snapshot'ından çıkarma sorumluluğu mutfak modülündedir.
 
@@ -88,7 +93,7 @@ Başlatma yalnızca çalışan istasyondaki sıradaki bekleyen görev ve boş ka
 
 ## 5. Prova, süre hesabı ve stratejiler
 
-Sunum için beş istasyona dağılan altı hazır kesinti/yavaşlama/birleşik senaryo [senaryo rehberinde](simulation/SCENARIOS.md) tanımlıdır. CLI seçim, etki analizi ve normal/senaryolu FIFO tahminlerini gösterir. [DurationEstimator](simulation/DURATION_ESTIMATES.md), masa senkronizasyonu ve kısa iş önceliklendirme Strategy'leri, dört yönlü karşılaştırma motoru ve salt okunur karşılaştırma CLI'ı uygulanmıştır. [U3-07 onay handler'ı](simulation/TASK_11.md) seçilmiş plan için açık seçim/onay ve `KitchenService`'e iletim kapısını sağlar. Bu handler henüz `Main`'e bağlı değildir; atomik canlı uygulama, concrete mutfak servisi ve uçtan uca CLI entegrasyonu mutfak modülüyle birlikte tamamlanmalıdır.
+Sunum için beş istasyona dağılan altı hazır kesinti/yavaşlama/birleşik senaryo [senaryo rehberinde](simulation/SCENARIOS.md) tanımlıdır. CLI seçim, etki analizi ve normal/senaryolu FIFO tahminlerini gösterir. [DurationEstimator](simulation/DURATION_ESTIMATES.md), masa senkronizasyonu ve kısa iş önceliklendirme Strategy'leri, dört yönlü karşılaştırma motoru ve salt okunur karşılaştırma CLI'ı uygulanmıştır. [U3-07 onay handler'ı](simulation/TASK_11.md) seçilmiş plan için açık seçim/onay ve `KitchenService`'e iletim kapısını sağlar. `Main` bu bileşenleri aynı `KitchenFacade` üzerinde birleştirir; atomik uygulama mutfak servisinde, onay akışı yönetici ekranındadır.
 
 DisruptionScenario, snapshot anında başlayan ek kesintiyi ve hedef istasyondaki mevcut bitmemiş işlerin süre çarpanını belirtir. `outageMinutes >= 0`, sonlu `loadMultiplier >= 1` olmalıdır; 0 dakika / 1 çarpan geçerli etkisiz senaryodur. Yeni süre `ceil(remainingMinutes * loadMultiplier)` olur; her senaryo uygulamasında bir kez hesaplanır. Bu çarpan gelecekte verilecek siparişlere otomatik uygulanmaz. Mevcut kesinti ile yeni kesinti aynı anda başladığından toplam kapalı süre toplanmaz, `max(outageRemainingMinutes, outageMinutes)` alınır. `TableSyncRecoveryStrategy` her istasyondaki bitişik bekleyen görevleri takas ederek en büyük masa içi hazır olma farkını, sonra ortalama beklemeyi, sonra son bitişi sözlük sırasıyla düşürür; 50 iyileştirme turuyla sınırlı deterministik yerel aramadır. Aktif işler ve istasyon atamaları değişmez.
 
@@ -125,7 +130,7 @@ Tek süreçli CLI'da bu doğrulama/kayıt tek servis işlemidir. Gelecekte çok 
 
 ## 7. Sayısal demo ve kabul senaryosu
 
-Sabit fixture: simulatedMinute=0, tüm işler QUEUED, üç masa için birer açık sipariş, iki istasyon kapasitesi 1. Fiyat/eklenti demosu ayrıca sepetten gösterilir. Görevler `itemId` ile deterministik taskId eşlemesi taşır.
+Karşılaştırma tablosunun sabit analiz fixture'ı: simulatedMinute=0, tüm işler QUEUED, üç masa için birer açık sipariş, iki istasyon kapasitesi 1. Bu tablo beklenen algoritma sonuçlarını açıklar; Main'deki `OrderDirector` sunum siparişleri farklı ürün ve süreler kullanır, bu nedenle canlı ekrandaki sayılar aynı olmak zorunda değildir. Main demo akışında müşteri ayrıca kendi sepetinden ürün ve eklenti seçebilir.
 
 | İlk sıra | Masa 1 | Masa 2 | Masa 3 |
 |---|---|---|---|
@@ -143,11 +148,11 @@ Senaryo: FRYER 5 dakika kapalı, loadMultiplier=1. Aşağıdaki sayılar belirti
 
 TableSync görev bitişleri F2=7, F1=15, F3=18; G2=7, G1=10, G3=12'dir. Masa farkları 5, 0 ve 6 olur. Bu örnekte iki strateji ortalamayı 2 dakika azaltır; TableSync en büyük farkı 4 dakika azaltırken LoadBalancing farkı 3 dakika büyütür. Bu sonuç, her veri setinde aynı iyileşmenin olacağı anlamına gelmez.
 
-Sunumda önce Builder/Decorator ile özelleştirilmiş sipariş oluşturulur, istasyonlara dağılım ve bir geçerli State/Command gösterilir. Sonra demo sıfırlanıp yukarıdaki sabit fixture yüklenir; snapshot revision'ı ve dört plan yan yana gösterilir. Önce iptal edilerek kuyruğun korunması, ardından tekrar prova/onay ile seçilen senaryonun ve sıranın uygulanması gösterilir. Ayrıca prova ile onay arasında yeni sipariş eklenerek eski planın reddi gösterilir. Son bölümde mutfak komutlarıyla bir sipariş READY ve DELIVERED yapılır. Demo sıfırlama yalnızca bellek içi demo oturumunu yeni bir servis örneğiyle başlatır.
+Sunum için Main'de Builder/Decorator kullanan gerçek bir sipariş verin veya bir defa sunum siparişlerini yükleyin. Mutfak ekranında aynı siparişlerin görevlerini açın, bir görevi başlatıp mantıksal zamanı ilerletin ve hazır/teslim akışını gösterin. Yönetici ekranında aksaklık seçip FIFO ve iki Strategy planını karşılaştırın; iptal edilirse canlı mutfak değişmez, onaylanırsa seçilen sıra ve aksaklık aynı `KitchenFacade` üzerinde uygulanır. Uygulamadan çıkıp yeniden başlatmak yeni bellek içi oturum oluşturur. Sabit fixture tablosundaki sayılar analiz referansıdır; sunum siparişleriyle canlı ekranda birebir aynı sonuç beklenmez. Ayrıntılı tuş/menü akışı [demo rehberinde](INTEGRATION_DEMO.md) bulunur.
 
 | Kabul ID | Tekrarlanabilir kontrol | Beklenen sonuç |
 |---|---|---|
-| AC01 | Temiz klon, Java 21, README build/run adımları | Hata olmadan CLI açılır; mevcut iskelet aşaması ayrıca belirtilir |
+| AC01 | Temiz klon, Java 21, README build/run adımları | Uygulama menüsü açılır; sipariş, mutfak ve yönetici ekranlarına girilip geri dönülebilir |
 | AC02 | Ürün + iki eklenti, adet 2, pozitif masa | Doğru fiyat/süre, değişmez Order; mutfağa tek teslim |
 | AC03 | Boş sepet / geçersiz eklenti / aynı orderId | Açıklayıcı hata; mevcut mutfak ve sepetin onaylanmamış verisi korunur |
 | AC04 | Çok istasyonlu sipariş, ilk iş başlar / son iş hazır olur | PREPARING / READY; yalnızca READY teslim edilir |

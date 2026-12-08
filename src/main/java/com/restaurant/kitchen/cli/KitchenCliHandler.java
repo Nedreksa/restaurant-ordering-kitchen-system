@@ -33,16 +33,15 @@ public final class KitchenCliHandler {
             7) Order history
             8) Last recovery plan summary
             9) Command history
-            d) Load demo orders (development)
-            p) Apply sample approved plan (development)
             0) Exit
-            Choice:\s""";
+            """;
 
     private final KitchenFacade kitchen;
     private final CommandKitchenOperations operations;
+    private final boolean developmentActionsEnabled;
 
     public KitchenCliHandler(KitchenFacade kitchen) {
-        this(kitchen, new CommandKitchenOperations(kitchen));
+        this(kitchen, new CommandKitchenOperations(kitchen), true);
     }
 
     /**
@@ -50,8 +49,19 @@ public final class KitchenCliHandler {
      * @param operations aynı mutfağa bağlı komut yüzeyi (Main diğer modüllere de bunu verebilir)
      */
     public KitchenCliHandler(KitchenFacade kitchen, CommandKitchenOperations operations) {
+        this(kitchen, operations, true);
+    }
+
+    /**
+     * Creates the kitchen screen, optionally exposing the standalone demo-only commands.
+     * The integrated application should disable those commands so simulated/fake data
+     * cannot accidentally be written into its live kitchen.
+     */
+    public KitchenCliHandler(KitchenFacade kitchen, CommandKitchenOperations operations,
+                             boolean developmentActionsEnabled) {
         this.kitchen = Objects.requireNonNull(kitchen, "kitchen null olamaz.");
         this.operations = Objects.requireNonNull(operations, "operations null olamaz.");
+        this.developmentActionsEnabled = developmentActionsEnabled;
     }
 
     /** Menüyü 0 seçilene veya giriş bitene kadar çalıştırır. */
@@ -59,7 +69,7 @@ public final class KitchenCliHandler {
         Objects.requireNonNull(input, "input null olamaz.");
         Objects.requireNonNull(output, "output null olamaz.");
         while (true) {
-            output.print(MENU);
+            printMenu(output);
             Optional<String> choice = readLine(input);
             if (choice.isEmpty() || choice.get().equals("0")) {
                 output.println("Left the kitchen screen.");
@@ -91,10 +101,31 @@ public final class KitchenCliHandler {
             case "7" -> ask(input, output, "Order id: ").ifPresent(id -> showHistory(output, id));
             case "8" -> showRecoverySummary(output);
             case "9" -> output.print(KitchenBoardFormatter.commandHistory(operations.commandHistory()));
-            case "d" -> loadDemo(output);
-            case "p" -> applySamplePlan(output);
+            case "d" -> {
+                if (developmentActionsEnabled) {
+                    loadDemo(output);
+                } else {
+                    output.println("Unknown choice: " + choice);
+                }
+            }
+            case "p" -> {
+                if (developmentActionsEnabled) {
+                    applySamplePlan(output);
+                } else {
+                    output.println("Unknown choice: " + choice);
+                }
+            }
             default -> output.println("Unknown choice: " + choice);
         }
+    }
+
+    private void printMenu(PrintStream output) {
+        output.print(MENU);
+        if (developmentActionsEnabled) {
+            output.println("d) Load demo orders (development)");
+            output.println("p) Apply sample approved plan (development)");
+        }
+        output.print("Choice: ");
     }
 
     private void showBoard(PrintStream output) {

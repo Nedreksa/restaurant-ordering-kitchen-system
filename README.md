@@ -4,9 +4,11 @@ Java 21 + Maven + JUnit 5 ile geliştirilen konsol tabanlı restoran sipariş ve
 
 Projenin ayırt edici özelliği **Prova ve Kurtarma Modu**: yönetici canlı mutfağın değişmez görüntüsünde bir aksaklığı dener, normal ve aksaklık altındaki kuyrukları iki kurtarma stratejisiyle karşılaştırır, seçtiği senaryoyu ve planı açık onayla uygular. Karşılaştırma, hızlanan ve daha fazla bekleyen masaları gerekçeleriyle gösterir.
 
-## Geliştirme durumu ve başlangıç rehberi
+## Uygulama akışı ve geliştirme durumu
 
-Proje geliştirme aşamasındadır. Üye 3'ün altı hazır senaryosu, salt okunur etki analizi, FIFO süre tahminleri, iki kurtarma Strategy'si ve aynı snapshot'ta dört yönlü plan karşılaştırması simülasyon modülündedir. `ScenarioPresentationDemo`, karşılaştırma menüsünü beş istasyonlu örnek mutfakta çalıştırır. `RecoveryPlanApprovalCliHandler` karşılaştırılmış bir planı seçme ve açık onay alma akışını sunar; `RecoveryPlanApprovalService` onaylı kopyayı `KitchenService` sınırına iletir. [Senaryo rehberi](docs/simulation/SCENARIOS.md), [süre hesabı/model geçişi](docs/simulation/DURATION_ESTIMATES.md), [karşılaştırma CLI sözleşmesi](docs/simulation/TASK_10.md) ve [onay akışı](docs/simulation/TASK_11.md) kapsamı ve sınırları açıklar. Main şu anda yalnızca proje başlığını yazdırır; sipariş/mutfak entegrasyonu, gerçek mutfak servisi ve tüm akışın Main'e bağlanması bu checkout'ta tamamlanmamıştır.
+`Main` sipariş, mutfak ve yönetici ekranlarını tek bir bellek içi oturumda başlatır. Üç ekran aynı gerçek `KitchenFacade` örneğini kullanır: müşteri siparişi mutfağa gider, prova canlı mutfağın salt okunur görüntüsünü alır, yönetici açık onay verirse seçilen plan aynı mutfağa uygulanır. Uygulama menüsünden sunum siparişleri de yüklenebilir; bu siparişler `OrderDirector` ve `OrderingService` üzerinden gerçek mutfağa gönderilir. **GUI yoktur; arayüz konsoldur.**
+
+Çalışan akış ve adım adım demo için [uçtan uca demo rehberine](docs/INTEGRATION_DEMO.md) bakın. [Senaryo rehberi](docs/simulation/SCENARIOS.md), [süre hesabı/model geçişi](docs/simulation/DURATION_ESTIMATES.md), [karşılaştırma CLI sözleşmesi](docs/simulation/TASK_10.md) ve [onay akışı](docs/simulation/TASK_11.md) modül ayrıntılarını açıklar. Tasarım kalıpları ve ödünleşimler [tasarım rehberindedir](docs/PROJECT_GUIDE.md#8-kal%C4%B1plar-gerek%C3%A7eler-ve-uml-hedefi).
 
 **Kodlamadan önce [proje geliştirme rehberini](docs/PROJECT_GUIDE.md) okuyun.** Bu belge ürün kapsamını, üç modülün sınırlarını, süre/fiyat/durum kurallarını, P0 ortak sözleşme revizyonunu, iki planlama algoritmasını, sayısal demo verisini ve kabul ölçütlerini belirler.
 
@@ -16,7 +18,7 @@ Proje geliştirme aşamasındadır. Üye 3'ün altı hazır senaryosu, salt okun
 | `com.restaurant.kitchen` | Canlı istasyon kuyrukları, yaşam döngüsü, komutlar ve plan uygulama | State, Command |
 | `com.restaurant.simulation` | Salt okunur prova, etki hesabı, alternatif planlar ve yönetici onayı | Strategy |
 | `com.restaurant.common` | Paylaşılan sözleşmeler ve değişmez modeller | Ekipçe yönetilir |
-| `com.restaurant.app` | Main, CLI bağlantıları ve demo yükleme/sıfırlama | Entegrasyon alanı |
+| `com.restaurant.app` | Main üzerinden tek oturum, ortak servisler ve sunum siparişleri | Uygulama bileşimi |
 
 İlk sürüm tek süreçte bellek içi veriyle çalışır. Ödeme, POS, veritabanı ve gerçek kimlik doğrulama kapsam dışıdır. Süreler örnek veriyle üretilen tahminlerdir.
 
@@ -24,12 +26,12 @@ Proje geliştirme aşamasındadır. Üye 3'ün altı hazır senaryosu, salt okun
 
 1. JDK 21 kurun; `java --version` ile kontrol edin.
 2. Git kurun, GitHub collaborator davetini kabul edin.
-3. Depoyu klonlayıp dev dalına geçin:
+3. Depoyu klonlayıp güncel ana dala geçin:
 
 ```bash
 git clone https://github.com/Nedreksa/restaurant-ordering-kitchen-system.git
 cd restaurant-ordering-kitchen-system
-git switch dev
+git switch main
 ```
 
 Maven'ı ayrıca kurmak gerekmez; Wrapper depodadır. İlk çalıştırmada Maven/bağımlılık indirmeleri için ağ gerekir.
@@ -56,7 +58,7 @@ BUILD SUCCESS derleme/test sonucudur; tüm hedef özelliklerin tamamlandığın�
 
 ## Dal ve paket kuralları
 
-- `main` ve `dev` dallarına doğrudan push yapılmaz; değişiklikler PR ile gider. Özellik PR'larının hedefi `dev`dir.
+- `main` dalına doğrudan push yapılmaz; değişiklikler PR ile gider. Güncel uzak depoda `dev` dalı bulunmadığından PR tabanı `main` olmalıdır.
 - Modül dalları: `feature/uye1-ordering`, `feature/uye2-kitchen`, `feature/uye3-simulation`; kısa iş dalları bu alan adlarını temel alabilir.
 - Herkes kendi modül paketinde ve ilgili testlerinde çalışır. Başka modülün somut sınıfına bağımlılık kurulmaz.
 - `common`, `app` ve ortak doküman değişiklikleri aynı anda çakışacak biçimde yapılmaz; ekip koordinasyonuyla ayrı PR açılır. Common sözleşmesi ekipçe değerlendirilmeden değiştirilmez.
@@ -65,22 +67,22 @@ BUILD SUCCESS derleme/test sonucudur; tüm hedef özelliklerin tamamlandığın�
 Yeni özellik dalı:
 
 ```bash
-git switch dev
-git pull --ff-only origin dev
+git switch main
+git pull --ff-only origin main
 git switch -c feature/uyeX-modul
 ```
 
-Her oturumda kendi özellik dalınızdayken güncel dev değişikliklerini alın:
+Her oturumda kendi özellik dalınızdayken güncel main değişikliklerini alın:
 
 ```bash
 git fetch origin
-git merge origin/dev
+git merge origin/main
 ```
 
 Küçük değişikliklerle ilerleyin, ilgili testleri çalıştırın ve PR açıklamasında sonuçları yazın. Commit örnekleri: `feat(ordering): ...`, `test(kitchen): ...`, `fix(simulation): ...`, `docs: ...`. PR şablonundaki kabul ölçütlerini ve common değişikliği kontrolünü doldurun.
 
 ## Demo ve teslim hedefi
 
-Hedef demo; özelleştirilmiş sipariş, istasyon yönlendirmesi, geçerli/geçersiz durum geçişi, fritöz kesintisi provası, dört plan karşılaştırması, iptal, onay ve eski planın reddini kapsar. Tekrarlanabilir veri ve beklenen sayılar [rehberde](docs/PROJECT_GUIDE.md) bulunur.
+Önerilen demo; özelleştirilmiş sipariş, istasyon yönlendirmesi, siparişin hazırlanıp teslim edilmesi, aksaklık provası, dört plan karşılaştırması, iptal ve yönetici onayı sonrası aynı mutfak kuyruğunun değişmesini kapsar. Eski revision için planın reddi `KitchenFacade` sınırında korunur; sabit fixture ve beklenen sayılar [rehberde](docs/PROJECT_GUIDE.md) bulunur.
 
 Son teslim 10 Aralık 2026; ekip içi son kontrol 9 Aralık. Tasarım raporu, beş kalıp eşleme/trade-off açıklaması, genel sınıf diyagramı, kalıp başına sequence diagram, AI kullanım beyanı ve tüm üyelerin konuştuğu en çok 10 dakikalık İngilizce liste dışı YouTube videosu hazırlanacaktır. Henüz tamamlanmayan teslimler rehberde işaretlenmemiş kontrol listesi olarak tutulur.
