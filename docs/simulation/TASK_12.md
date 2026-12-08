@@ -32,4 +32,4 @@ Senaryo karşılaştırması ile yönetici plan onayı ayrı bileşenlerdi; uygu
 
 ## Mevcut entegrasyon sınırı
 
-Bu görev simulation paketinde gelecekteki `Main` bileşimine hazır bir yönetici akışı sağlar. Depoda concrete mutfak `KitchenService` ve sipariş/mutfak uygulama menüsü tamamlanmadan canlı `Main` bağlantısı yapılmaz. Test stub'ı üretim bileşimine eklenmez.
+Yönetici iş akışı `Main` içindeki uygulama menüsüne bağlanmıştır. Main; OrderingService, KitchenCliHandler ve RecoveryPlanApprovalService için aynı gerçek `KitchenFacade` örneğini kullanır, tek Scanner'ı tüm ekranlara verir ve onaysız plan için mutfağa yazma çağrısı yapmaz. Entegre uygulama menüsünde test stub'ı ve geliştirme amaçlı sahte plan komutu kullanılmaz. Adım adım ürün demosu [uçtan uca demo rehberindedir](../INTEGRATION_DEMO.md).

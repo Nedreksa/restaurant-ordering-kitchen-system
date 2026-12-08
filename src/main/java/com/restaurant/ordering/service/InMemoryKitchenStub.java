@@ -16,9 +16,9 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Temporary kitchen for development and testing only. Keeps submitted orders in memory and
- * (optionally) prints a summary to the console. It is replaced by the real {@link KitchenService}
- * at integration time.
+ * Temporary kitchen for isolated development demos and tests only. Keeps submitted orders in
+ * memory and (optionally) prints a summary to the console. The application composition uses the
+ * real {@code KitchenFacade} implementation instead.
  */
 public final class InMemoryKitchenStub implements KitchenService {
 
