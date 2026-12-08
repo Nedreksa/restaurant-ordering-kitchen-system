@@ -31,22 +31,25 @@ flowchart LR
   Main --> OrderingCliHandler
   Main --> KitchenCliHandler
   Main --> SimulationWorkflowCliHandler
+  Main --> KitchenFacade
   OrderingCliHandler --> OrderingService
   OrderingService --> KitchenService
+  KitchenService --> KitchenFacade
   SimulationWorkflowCliHandler --> SimulationCliHandler
   SimulationWorkflowCliHandler --> RecoveryPlanApprovalCliHandler
-  SimulationCliHandler --> RecoverySimulationEngine
-  RecoverySimulationEngine --> KitchenService
+  SimulationCliHandler -->|gets current snapshot| KitchenFacade
+  SimulationCliHandler -->|compares snapshot and scenario| RecoverySimulationEngine
+  RecoverySimulationEngine -->|calculates with| DurationEstimator
+  RecoverySimulationEngine -->|runs registered policies| RecoveryPlanningStrategy
   RecoveryPlanApprovalCliHandler --> RecoveryPlanApprovalService
   RecoveryPlanApprovalService --> KitchenService
   KitchenCliHandler --> CommandKitchenOperations
   CommandKitchenOperations --> KitchenFacade
-  KitchenService --> KitchenFacade
   KitchenCliHandler --> KitchenFacade
   KitchenFacade --> LiveKitchen[Canlı mutfak ve durumlar]
 ```
 
-Bu akış `Main` içindeki uygulama bileşimidir. Sunum siparişleri `OrderDirector` ve `OrderingService` üzerinden gerçek mutfağa yüklenir; mutfak ekranındaki sahte onaylı plan komutu uygulamanın ana akışında kapalıdır. Stub'lar test kaynaklarında kalır; uygulama başlangıcı gerçek `KitchenFacade` kullanır. Bu belge kişilere görev atamaz.
+Bu akış `Main` içindeki uygulama bileşimidir. `Main` aynı `KitchenFacade` örneğini sipariş, mutfak ve onay akışlarına bağlar. Simülasyon motoru mutfak servisine bağlanmaz: CLI'dan aldığı değişmez snapshot ve seçilen senaryoyla yalnızca plan/ölçüm üretir. Sunum siparişleri `OrderDirector` ve `OrderingService` üzerinden gerçek mutfağa yüklenir; mutfak ekranındaki sahte onaylı plan komutu uygulamanın ana akışında kapalıdır. Stub'lar test kaynaklarında kalır; uygulama başlangıcı gerçek `KitchenFacade` kullanır. Bu belge kişilere görev atamaz.
 
 ## 3. Ortak veri ve zaman kuralları
 
@@ -166,134 +169,295 @@ Sunum için Main'de Builder/Decorator kullanan gerçek bir sipariş verin veya b
 | AC12 | Boş mutfak / hedefte iş yok / 0 dakika ve çarpan 1 | Anlamlı bilgi, sıfır etki; gereksiz uygulama yok |
 | AC13 | Negatif, NaN, sonsuz veya taşan süre/fiyat girdisi | Kontrollü red; uygulama çalışmaya devam eder |
 
-## 8. Kalıplar, gerekçeler ve UML hedefi
+## 8. Kalıplar için eşleme tablosu, ödünleşimler ve UML
 
-| Kalıp | Katılımcılar ve önerilen sınıflar | Somut problem, alternatif ve maliyet |
+Bu bölümdeki eşleme ve UML, uygulamanın `main` dalındaki sınıf adları ve ana çağrı akışlarıyla karşılaştırılmıştır. Beş kalıbın problemi, nasıl uygulandığı, alternatifleri ve maliyetleri [Design Pattern Explanations and Trade-offs](design/PATTERN_EXPLANATIONS.md) belgesinde ayrıntılıdır. Aşağıdaki tablo teslimde istenen **pattern mapping table**'dır; sınıf rolleri öneri değil, mevcut implementasyondaki karşılıklardır.
+
+### Pattern mapping table
+
+| Kalıp | Pattern rolleri ve gerçek sınıflar | Projedeki kullanım ve trade-off özeti |
 |---|---|---|
-| Builder | Builder: OrderBuilder; Product: Order; optional Director: OrderDirector | Eksik/çok parametreli siparişi doğrular. Uzun constructor daha kısa ama çağıranın toplam/kimlik kurallarını tekrar etmesine neden olur. Ek builder sınıfı ve doğrulama gerektirir. |
-| Decorator | Component: MenuItem; ConcreteComponent: BaseMenuItem; Decorator: MenuItemDecorator; ConcreteDecorator: CheeseDecorator, SauceDecorator | Eklenti birleşimlerini çalışma anında kurar. Kombinasyon başına alt sınıf patlamasını önler; yalnızca bir eklenti listesi daha basit olabilir. Sarmalayıcı zinciri ve uygunluk kontrolü maliyeti vardır. |
-| State | Context: ManagedOrder; State: OrderState; ConcreteState: PlacedState, PreparingState, ReadyState, DeliveredState, CancelledState | Geçişlerin izinlerini her duruma toplar. Merkezi switch küçük sürümde basittir; yeni durumlarda merkezi bloğu büyütür. Daha çok sınıf ve kalem/sipariş eşgüdümü gerektirir. |
-| Command | Command: KitchenCommand; ConcreteCommand: bölüm 4 sınıfları; Invoker: CommandInvoker; Receiver: KitchenFacade | CLI eylemini iş kuralından ayırır ve aynı yoldan geçmişe yazar. Doğrudan servis çağrıları daha az sınıftır; ortak yürütme/izleme tekrar eder. Her eylem için ek nesne vardır. |
-| Strategy | Strategy: RecoveryPlanningStrategy; ConcreteStrategy: TableSyncRecoveryStrategy, LoadBalancingRecoveryStrategy; Context: RecoverySimulationEngine | Aynı senaryoda farklı hedefleri karşılaştırır. Tek sabit sıralayıcı daha basit ama hedef değiştirme karşılaştırmasını taşımaz. Ortak sonuç/ölçüt sözleşmesi ve deterministik test yükü vardır. |
+| Builder | Builder: `OrderBuilder`; Product: `Order`; optional Director: `OrderDirector` (tekrarlanabilir sunum siparişleri için) | `ShoppingCart` satırlarını doğrulanmış siparişe çevirir; miktar, toplam fiyat ve satır hazırlık süresini merkezileştirir. Birkaç sabit alan için constructor daha basit olurdu; builder değiştirilebilir bir kurulum nesnesi ve ek sınıf maliyeti getirir. |
+| Decorator | Component: `MenuItem`; ConcreteComponent: `BaseMenuItem`; Decorator: `MenuItemDecorator`; ortak ConcreteDecorator tabanı: `PricedAddOnDecorator`; ConcreteDecorators: `ExtraCheeseDecorator`, `SauceDecorator`, `ExtraIngredientDecorator`, `PortionUpgradeDecorator` | Menü ürünü ücret ve hazırlık süresi ekleyen sarıcılarla çalışma anında özelleştirilir. Kombinasyon başına alt sınıf gerektirmez; sarıcı zincirinde hata izlemek, her eklemede delegasyon yapmak ve uyumluluk kurallarını ayrıca doğrulamak gerekir. |
+| State | Context: `ManagedOrder`; State: `OrderState`; ortak varsayılan davranış: `AbstractOrderState`; ConcreteStates: `PlacedState`, `PreparingState`, `ReadyState`, `DeliveredState`, `CancelledState` | Sipariş geçişlerini geçerli durum nesnesine verir; son kalem hazır olunca sipariş `READY` olur, teslim veya iptal son durumdur. Enum ve `switch` daha az sınıftır; durum ve kalem ilerlemesini tek yerde toplamak büyüyen koşullu mantık riskini doğurur. |
+| Command | Command: `KitchenCommand`; ConcreteCommands: `StartPreparationCommand`, `MarkReadyCommand`, `DeliverOrderCommand`, `CancelOrderCommand`, `AdvanceTimeCommand`, `ApplyRecoveryPlanCommand`; Invoker: `CommandInvoker`; Receiver: `KitchenFacade`; CLI adapter: `CommandKitchenOperations` | Mutfak ekranı eylemlerini komutlara çevirir; invoker sonucu ve beklenen başarısızlıkları geçmişe yazar. Doğrudan facade çağrısı daha az tip olurdu; komut başına nesne ve yönlendirme maliyeti vardır. Bu geçmiş bellektedir; undo/redo veya kalıcı audit log yoktur. |
+| Strategy | Strategy: `RecoveryPlanningStrategy`; ConcreteStrategies: `TableSyncRecoveryStrategy`, `LoadBalancingRecoveryStrategy`; Context: `RecoverySimulationEngine` | Aynı snapshot ve aksaklık üzerinde farklı kuyruk hedeflerini hesaplayıp kıyaslar. Sabit tek algoritma daha basittir; yeni politikaları karşılaştırma esnekliği sağlamaz. Strateji sözleşmesi ve plan doğrulaması ek kod gerektirir; sonuçlar sezgiseldir, evrensel optimum garantisi değildir. |
 
-Aşağıdaki sınıf diyagramı mimari taslaktır; constructor alanları bölüm 3'te tanımlanır. Final teslimde gerçek sınıf/metot adları ve ilişkilerle güncellenir.
+### Genel UML class diagram
+
+Diagram, tek canlı `KitchenFacade` paylaşımını ve her kalıbın gerçek sınıf ilişkilerini gösterir. `RecoverySimulationEngine` snapshot kaynağını ya da canlı mutfağı bilmez; girdiyi `SimulationCliHandler` alır. Yönetici onayı yazma sınırını `RecoveryPlanApprovalService` üzerinden açar.
 
 ```mermaid
 classDiagram
+  class Main
+  class OrderingCliHandler
+  class ShoppingCart
+  class OrderBuilder
+  class OrderDirector
+  class Order
+  class OrderItem
+  class MenuItem {
+    <<interface>>
+  }
+  class BaseMenuItem
+  class MenuItemDecorator
+  class PricedAddOnDecorator
+  class ExtraCheeseDecorator
+  class SauceDecorator
+  class ExtraIngredientDecorator
+  class PortionUpgradeDecorator
+  class OrderingService
+  class KitchenService {
+    <<interface>>
+  }
+  class KitchenFacade
+  class KitchenCliHandler
+  class KitchenOperations {
+    <<interface>>
+  }
+  class CommandKitchenOperations
+  class KitchenCommand {
+    <<interface>>
+  }
+  class CommandInvoker
+  class StartPreparationCommand
+  class MarkReadyCommand
+  class DeliverOrderCommand
+  class CancelOrderCommand
+  class AdvanceTimeCommand
+  class ApplyRecoveryPlanCommand
+  class ManagedOrder
+  class OrderState {
+    <<interface>>
+  }
+  class AbstractOrderState
+  class PlacedState
+  class PreparingState
+  class ReadyState
+  class DeliveredState
+  class CancelledState
+  class SimulationWorkflowCliHandler
+  class SimulationCliHandler
+  class RecoverySimulationEngine
+  class RecoveryPlanningStrategy {
+    <<interface>>
+  }
+  class TableSyncRecoveryStrategy
+  class LoadBalancingRecoveryStrategy
+  class RecoveryPlanApprovalCliHandler
+  class RecoveryPlanApprovalService
+  class RecoveryPlan
+  class KitchenSnapshot
+
+  Main --> OrderingCliHandler : creates
+  Main --> KitchenCliHandler : creates
+  Main --> SimulationWorkflowCliHandler : creates
+  Main --> KitchenFacade : one shared live kitchen
+  Main --> OrderingService : shares kitchen
+  Main --> CommandKitchenOperations : shares kitchen
+  Main --> RecoveryPlanApprovalService : shares kitchen
+  Main --> SimulationCliHandler : supplies snapshot function
+  Main --> OrderDirector : demo orders
+  OrderingCliHandler --> ShoppingCart
+  ShoppingCart --> OrderBuilder : builds confirmed order
+  OrderDirector --> OrderBuilder : builds demo orders
+  OrderBuilder ..> Order : creates
+  Order *-- OrderItem
+  OrderItem --> MenuItem : stores configured item
   MenuItem <|.. BaseMenuItem
   MenuItem <|.. MenuItemDecorator
   MenuItemDecorator o-- MenuItem : wraps
-  MenuItemDecorator <|-- CheeseDecorator
-  MenuItemDecorator <|-- SauceDecorator
-  OrderBuilder ..> Order : builds
-  Order *-- OrderItem
-  OrderItem --> MenuItem
-  OrderingService --> KitchenService
+  MenuItemDecorator <|-- PricedAddOnDecorator
+  PricedAddOnDecorator <|-- ExtraCheeseDecorator
+  PricedAddOnDecorator <|-- SauceDecorator
+  PricedAddOnDecorator <|-- ExtraIngredientDecorator
+  PricedAddOnDecorator <|-- PortionUpgradeDecorator
+  OrderingCliHandler --> OrderingService
+  OrderingService --> KitchenService : submits order
   KitchenService <|.. KitchenFacade
-  KitchenFacade *-- ManagedOrder
-  ManagedOrder --> OrderState
-  OrderState <|.. PlacedState
-  OrderState <|.. PreparingState
-  OrderState <|.. ReadyState
-  OrderState <|.. DeliveredState
-  OrderState <|.. CancelledState
+  KitchenFacade *-- ManagedOrder : owns live order state
+  ManagedOrder --> Order : wraps
+  ManagedOrder --> OrderState : delegates lifecycle
+  OrderState <|.. AbstractOrderState
+  AbstractOrderState <|-- PlacedState
+  AbstractOrderState <|-- PreparingState
+  AbstractOrderState <|-- ReadyState
+  AbstractOrderState <|-- DeliveredState
+  AbstractOrderState <|-- CancelledState
+  KitchenCliHandler --> KitchenOperations : issues actions
+  KitchenOperations <|.. CommandKitchenOperations
+  KitchenService <|.. CommandKitchenOperations
+  KitchenCliHandler --> KitchenFacade : reads live board
+  CommandKitchenOperations --> CommandInvoker : creates and invokes
+  CommandInvoker --> KitchenCommand : executes
   KitchenCommand <|.. StartPreparationCommand
+  KitchenCommand <|.. MarkReadyCommand
+  KitchenCommand <|.. DeliverOrderCommand
+  KitchenCommand <|.. CancelOrderCommand
+  KitchenCommand <|.. AdvanceTimeCommand
   KitchenCommand <|.. ApplyRecoveryPlanCommand
-  CommandInvoker --> KitchenCommand
-  StartPreparationCommand --> KitchenFacade
-  ApplyRecoveryPlanCommand --> KitchenFacade
-  RecoverySimulationEngine --> KitchenService
-  RecoverySimulationEngine --> RecoveryPlanningStrategy
+  StartPreparationCommand --> KitchenFacade : receiver
+  MarkReadyCommand --> KitchenFacade : receiver
+  DeliverOrderCommand --> KitchenFacade : receiver
+  CancelOrderCommand --> KitchenFacade : receiver
+  AdvanceTimeCommand --> KitchenFacade : receiver
+  ApplyRecoveryPlanCommand --> KitchenFacade : receiver
+  SimulationWorkflowCliHandler --> SimulationCliHandler
+  SimulationWorkflowCliHandler --> RecoveryPlanApprovalCliHandler
+  SimulationCliHandler --> RecoverySimulationEngine : compare
+  SimulationCliHandler --> KitchenSnapshot : obtains current snapshot
+  RecoverySimulationEngine --> DurationEstimator : measures FIFO and plans
+  RecoverySimulationEngine --> RecoveryPlanningStrategy : runs policies
   RecoveryPlanningStrategy <|.. TableSyncRecoveryStrategy
   RecoveryPlanningStrategy <|.. LoadBalancingRecoveryStrategy
-  KitchenService ..> KitchenSnapshot
-  RecoveryPlanningStrategy ..> RecoveryPlan
+  TableSyncRecoveryStrategy --> DurationEstimator : evaluates queue orders
+  LoadBalancingRecoveryStrategy --> DurationEstimator : evaluates queue orders
+  RecoveryPlanningStrategy ..> RecoveryPlan : proposes
+  RecoveryPlanApprovalCliHandler --> RecoveryPlanApprovalService
+  RecoveryPlanApprovalService --> KitchenService : validates and applies
+  KitchenService ..> KitchenSnapshot : creates
 ```
 
-### Builder etkileşimi (hedef)
+### Builder sequence diagram
 
 ```mermaid
 sequenceDiagram
   participant C as OrderingCliHandler
+  participant S as OrderingService
+  participant K as ShoppingCart
   participant B as OrderBuilder
   participant O as Order
-  C->>B: tableNumber / addItem / notes
-  C->>B: build()
-  B->>B: doğrula, kimlik/süre/toplam hesapla
-  B->>O: new Order(...)
-  O-->>B: değişmez sipariş
-  B-->>C: Order
+  participant F as KitchenFacade
+  C->>K: addItem(menuItem, quantity, note)
+  C->>S: placeOrder(cart, table, notes, priority)
+  S->>K: toOrder(table, notes, priority)
+  K->>B: tableNumber / orderNotes / priority
+  loop each cart line
+    K->>B: addItem(menuItem, quantity, note)
+  end
+  K->>B: build()
+  B->>B: validate, calculate line times and total
+  B->>O: create immutable Order and OrderItems
+  O-->>B: Order
+  B-->>K: Order
+  K-->>S: Order
+  S->>F: submitOrder(order)
+  F-->>S: accepted or domain error
+  S-->>C: Order; clear cart only after success
 ```
 
-### Decorator etkileşimi (hedef)
+### Decorator sequence diagram
 
 ```mermaid
 sequenceDiagram
-  participant B as OrderBuilder
-  participant S as SauceDecorator
-  participant C as CheeseDecorator
-  participant M as BaseMenuItem
-  B->>S: getPrice()
-  S->>C: getPrice()
-  C->>M: getPrice()
-  M-->>C: temel fiyat
-  C-->>S: temel + peynir
-  S-->>B: temel + peynir + sos
+  participant C as OrderingCliHandler
+  participant Catalog as MenuCatalog
+  participant Option as AddOnOption
+  participant Cheese as ExtraCheeseDecorator
+  participant Sauce as SauceDecorator
+  participant Base as BaseMenuItem
+  participant Cart as ShoppingCart
+  C->>Catalog: getItems() and getAddOns()
+  Catalog-->>C: base item and options
+  C->>Option: applyTo(base item)
+  Option->>Cheese: wrap(MenuItem)
+  Cheese-->>C: decorated MenuItem
+  C->>Option: applyTo(decorated item)
+  Option->>Sauce: wrap(ExtraCheeseDecorator)
+  Sauce-->>C: composed MenuItem
+  C->>Cart: addItem(composed item, quantity, note)
+  Cart->>Sauce: getPrice() / getPrepTimeMinutes()
+  Sauce->>Cheese: delegate and add sauce contribution
+  Cheese->>Base: delegate and add cheese contribution
+  Base-->>Cheese: base values
+  Cheese-->>Sauce: base + cheese values
+  Sauce-->>Cart: base + cheese + sauce values
 ```
 
-### State etkileşimi (hedef)
+### State sequence diagram
 
 ```mermaid
 sequenceDiagram
-  participant K as KitchenFacade
+  participant F as KitchenFacade
   participant M as ManagedOrder
   participant P as PlacedState
   participant R as PreparingState
-  K->>M: ilk kalem başladı
-  M->>P: startPreparation(context)
+  participant Ready as ReadyState
+  F->>F: start task at its station
+  F->>M: itemStarted(taskId)
+  M->>P: itemStarted(this, taskId)
+  P->>M: set item IN_PROGRESS
   P->>M: transitionTo(PreparingState)
-  M->>R: status()
-  R-->>M: PREPARING
-```
-
-### Command etkileşimi (hedef)
-
-```mermaid
-sequenceDiagram
-  participant C as KitchenCliHandler
-  participant I as CommandInvoker
-  participant S as StartPreparationCommand
-  participant K as KitchenFacade
-  C->>I: execute(command)
-  I->>S: execute()
-  S->>K: startTask(taskId)
-  K->>K: durum/istasyon/kapasite doğrula, kaydet
-  K-->>S: sonuç veya iş kuralı hatası
-  S-->>I: sonuç
-  I->>I: işlem geçmişine kaydet
-  I-->>C: anlaşılır sonuç
-```
-
-### Strategy etkileşimi (hedef)
-
-```mermaid
-sequenceDiagram
-  participant C as SimulationCliHandler
-  participant E as RecoverySimulationEngine
-  participant K as KitchenService
-  participant S as RecoveryPlanningStrategy
-  C->>E: compare(scenario)
-  E->>K: createSnapshot()
-  K-->>E: değişmez snapshot + revision
-  loop her kayıtlı strateji
-    E->>S: plan(snapshot, scenario, impact)
-    S-->>E: RecoveryPlan approved=false
+  Note over M,R: Order is PREPARING after its first task starts
+  F->>M: itemReady(taskId) after task completes
+  M->>R: itemReady(this, taskId)
+  R->>M: set item READY
+  opt all order items are READY
+    R->>M: transitionTo(ReadyState)
   end
-  E-->>C: normal FIFO, aksaklık FIFO, alternatifler
-  opt yönetici açıkça onaylar
-    C->>E: approveAndApply(planId)
-    E->>K: applyRecoveryPlan(approvedCopy)
-    K-->>E: atomik başarı veya gerekçeli red
+  Note over M,Ready: Only a READY order can be delivered
+```
+
+### Command sequence diagram
+
+```mermaid
+sequenceDiagram
+  participant CLI as KitchenCliHandler
+  participant Ops as CommandKitchenOperations
+  participant Invoker as CommandInvoker
+  participant Command as MarkReadyCommand
+  participant Receiver as KitchenFacade
+  CLI->>Ops: completeTask(taskId)
+  Ops->>Command: create command(receiver, taskId)
+  Ops->>Invoker: execute(command)
+  Invoker->>Command: execute()
+  Command->>Receiver: completeTask(taskId)
+  alt operation succeeds
+    Receiver-->>Command: completion accepted
+    Command-->>Invoker: success message
+    Invoker->>Invoker: append successful CommandRecord
+    Invoker-->>CLI: success message
+  else expected domain or argument error
+    Receiver-->>Command: throw exception
+    Command-->>Invoker: propagate exception
+    Invoker->>Invoker: append failed CommandRecord
+    Invoker-->>CLI: rethrow for user-facing error
+  end
+```
+
+### Strategy sequence diagram
+
+```mermaid
+sequenceDiagram
+  participant Main
+  participant Workflow as SimulationWorkflowCliHandler
+  participant CLI as SimulationCliHandler
+  participant Kitchen as KitchenFacade
+  participant Engine as RecoverySimulationEngine
+  participant Strategy as RecoveryPlanningStrategy
+  participant Approval as RecoveryPlanApprovalCliHandler
+  participant Service as RecoveryPlanApprovalService
+  Main->>Workflow: run(shared Scanner, output)
+  Workflow->>CLI: runOneScenario(shared Scanner, output)
+  CLI->>Kitchen: createSnapshot() through injected supplier
+  Kitchen-->>CLI: immutable KitchenSnapshot + revision
+  CLI->>Engine: compare(snapshot, scenario)
+  Engine->>Engine: analyze impact and estimate FIFO baselines
+  loop each registered strategy
+    Engine->>Strategy: plan(snapshot, scenario, impact)
+    Strategy-->>Engine: RecoveryPlan approved=false
+  end
+  Engine-->>CLI: comparison result
+  CLI-->>Workflow: comparison for manager decision
+  opt manager chooses a listed plan and confirms
+    Workflow->>Approval: run(shared Scanner, output, comparison)
+    Approval->>Service: approveAndApply(selected proposal)
+    Service->>Kitchen: createSnapshot() for stale revision check
+    Kitchen-->>Service: current revision
+    Service->>Service: create approved immutable copy
+    Service->>Kitchen: applyRecoveryPlan(approved copy)
+    Kitchen-->>Service: atomically apply scenario and queue order or reject
+    Service-->>Approval: applied plan or error
   end
 ```
 
@@ -319,11 +483,12 @@ Bu kontrol listesi hocanın `Design_Patterns-Term_Project-CSE351.pdf` yönergesi
 
 - [ ] Çalışan kaynak kod, kurulum/build/run README'si ve erişilebilir depo veya ZIP.
 - [ ] Proje amacı, kullanıcı etkileşimleri ve gerçek çalışan özelliklerle uyumlu tasarım dokümanı.
-- [ ] Her kalıbın problemi, participant rolleri, somut sınıfları, alternatifleri ve maliyeti.
-- [ ] Bir genel sınıf diyagramı ve kullanılan her kalıp için bir sequence diagram.
+- [x] **Design pattern explanations with trade-off discussion:** [ayrıntılı açıklamalar](design/PATTERN_EXPLANATIONS.md) her kalıbın problemini, participant rollerini, gerçek sınıflarını, alternatiflerini ve maliyetini kapsar.
+- [x] **Pattern mapping table:** gerçek sınıf rolleri ve projedeki görevleri üstte eşlenmiştir.
+- [x] **UML diagrams:** kodla eşlenmiş genel class diagram ve beş kalıp için ayrı sequence diagram üsttedir.
 - [ ] İngilizce, en çok 10 dakika, YouTube'da liste dışı video; problem, kalıplar ve canlı demo.
 - [ ] Üç ekip üyesinin her biri kendi bölümünü anlatır; herkes sunulan tasarım/kodu açıklayabilir.
 - [ ] Kullanılan AI araçları ve kullanım amaçları gerçeğe uygun biçimde yazılır.
 - [ ] Kaynak kod, tasarım dokümanı ve video bağlantısı 10 Aralık 2026 teslimine hazırdır.
 
-Bu rehberin hazırlanmasında **OpenAI Codex**; mevcut iskeletin incelenmesi, sözleşme kararlarının önerilmesi, örnek demo hesabı ve doküman taslağında destek sağlamıştır. Bu kayıt, ekip tarafından henüz yapılmamış kod incelemesi/testi yapılmış gibi göstermez. Ekip final raporuna sonradan kullandığı araçları ve kullanım alanlarını ekler; önerileri değerlendirip uyguladığı kararları kendisi doğrular. Taslak UML, çalışan kodun yerine teslim edilmez.
+Bu rehberin hazırlanmasında **OpenAI Codex**; mevcut kodun incelenmesi, sözleşme kararlarının önerilmesi, örnek demo hesabı ve doküman taslağında destek sağlamıştır. Bu kayıt, ekip tarafından yapılmamış kod incelemesi/testi yapılmış gibi göstermez. Diyagramlar `main` dalındaki gerçek sınıf adları ve temel çağrı akışlarıyla eşlenmiştir; ekip teslim öncesi bunları son kod ve kaydedilecek demo ile birlikte gözden geçirmelidir. Ekip final raporuna kullandığı araçları ve kullanım alanlarını gerçeğe uygun biçimde ekler; önerileri değerlendirip uyguladığı kararları kendisi doğrular.
