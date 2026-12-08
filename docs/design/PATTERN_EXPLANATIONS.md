@@ -1,6 +1,6 @@
 # Design Pattern Explanations and Trade-offs
 
-This document explains why the project uses each pattern, how the current code applies it, and what the design gains and gives up. The patterns are tied to concrete restaurant workflows; they are not interchangeable labels or claims that one design is always best.
+This document explains why the project uses each pattern, how the current code applies it, and what the design gains and gives up. The patterns are tied to concrete restaurant workflows; they are not interchangeable labels or claims that one design is always best. For a compact mapping from pattern roles to implementation classes and for the UML diagrams, see the [project guide](../PROJECT_GUIDE.md).
 
 ## Builder — constructing a valid order
 
