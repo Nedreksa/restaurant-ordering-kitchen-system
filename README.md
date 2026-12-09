@@ -8,7 +8,7 @@ Projenin ayırt edici özelliği **Prova ve Kurtarma Modu**: yönetici canlı mu
 
 `Main` sipariş, mutfak ve yönetici ekranlarını tek bir bellek içi oturumda başlatır. Üç ekran aynı gerçek `KitchenFacade` örneğini kullanır: müşteri siparişi mutfağa gider, prova canlı mutfağın salt okunur görüntüsünü alır, yönetici açık onay verirse seçilen plan aynı mutfağa uygulanır. Uygulama menüsünden sunum siparişleri de yüklenebilir; bu siparişler `OrderDirector` ve `OrderingService` üzerinden gerçek mutfağa gönderilir. **GUI yoktur; arayüz konsoldur.**
 
-Çalışan akış ve adım adım demo için [uçtan uca demo rehberine](docs/INTEGRATION_DEMO.md) bakın. [Senaryo rehberi](docs/simulation/SCENARIOS.md), [süre hesabı/model geçişi](docs/simulation/DURATION_ESTIMATES.md), [karşılaştırma CLI sözleşmesi](docs/simulation/TASK_10.md) ve [onay akışı](docs/simulation/TASK_11.md) modül ayrıntılarını açıklar. Kalıpların sınıf eşlemesi ve UML diyagramları [proje rehberinin 8. bölümünde](docs/PROJECT_GUIDE.md); problem, uygulama gerekçesi, alternatif ve trade-off açıklamaları [tasarım dokümanında](docs/design/PATTERN_EXPLANATIONS.md) bulunur.
+Çalışan akış ve adım adım demo için [uçtan uca demo rehberine](docs/INTEGRATION_DEMO.md) bakın. [İngilizce, 10 dakikayı aşmayan video kayıt akışı](docs/VIDEO_PRESENTATION_SCRIPT.md) üç konuşmacı için zaman planı ve ekran adımları içerir. [Senaryo rehberi](docs/simulation/SCENARIOS.md), [süre hesabı/model geçişi](docs/simulation/DURATION_ESTIMATES.md), [karşılaştırma CLI sözleşmesi](docs/simulation/TASK_10.md) ve [onay akışı](docs/simulation/TASK_11.md) modül ayrıntılarını açıklar. Kalıpların sınıf eşlemesi ve UML diyagramları [proje rehberinin 8. bölümünde](docs/PROJECT_GUIDE.md); problem, uygulama gerekçesi, alternatif ve trade-off açıklamaları [tasarım dokümanında](docs/design/PATTERN_EXPLANATIONS.md) bulunur.
 
 **Kodlamadan önce [proje geliştirme rehberini](docs/PROJECT_GUIDE.md) okuyun.** Bu belge ürün kapsamını, üç modülün sınırlarını, süre/fiyat/durum kurallarını, P0 ortak sözleşme revizyonunu, iki planlama algoritmasını, sayısal demo verisini ve kabul ölçütlerini belirler.
 
@@ -54,6 +54,8 @@ Windows PowerShell:
 java -cp target/classes com.restaurant.app.Main
 ```
 
+Testler; ortak model kurallarını, sipariş oluşturma/özelleştirmeyi, sipariş durum geçişlerini, mutfak komutlarını, kesinti tahminlerini, kurtarma stratejilerini ve onay/revision kurallarını kapsar. Ayrıca `Main` üzerinden sipariş, yönetici provası, açık plan onayı ve mutfak ekranının tek oturumda aynı servisle çalıştığını doğrulayan bir entegrasyon testi vardır. Testler Maven Wrapper ile `./mvnw clean test` komutunda çalışır.
+
 BUILD SUCCESS derleme/test sonucudur; tüm hedef özelliklerin tamamlandığını göstermez. Geliştirme sırasında geçen kabul senaryolarını PR'da belirtin.
 
 ## Dal ve paket kuralları
@@ -85,4 +87,4 @@ Küçük değişikliklerle ilerleyin, ilgili testleri çalıştırın ve PR aç�
 
 Önerilen demo; özelleştirilmiş sipariş, istasyon yönlendirmesi, siparişin hazırlanıp teslim edilmesi, aksaklık provası, dört plan karşılaştırması, iptal ve yönetici onayı sonrası aynı mutfak kuyruğunun değişmesini kapsar. Eski revision için planın reddi `KitchenFacade` sınırında korunur; sabit fixture ve beklenen sayılar [rehberde](docs/PROJECT_GUIDE.md) bulunur.
 
-Son teslim 10 Aralık 2026; ekip içi son kontrol 9 Aralık. Beş kalıbın eşleme tablosu, trade-off açıklamaları, genel class diagram ve kalıp başına sequence diagram depo dokümantasyonunda yer alır. Ekip final teslimden önce dokümanları son kodla tekrar karşılaştırmalı, AI kullanım beyanını eklemeli ve tüm üyelerin konuştuğu en çok 10 dakikalık İngilizce liste dışı YouTube videosunu hazırlamalıdır; kalan teslimler [rehberdeki kontrol listesinde](docs/PROJECT_GUIDE.md) izlenir.
+Son teslim 10 Aralık 2026; ekip içi son kontrol 9 Aralık. Beş kalıbın problem/rol/sınıf eşleme tablosu, trade-off açıklamaları, genel class diagram ve kalıp başına sequence diagram depo dokümantasyonunda yer alır. Anlamlı birim testleri ile uygulama giriş noktasını sınayan entegrasyon testi bonus değerlendirmesini destekler; puan garanti edilmez. Ekip final teslimden önce dokümanları son kodla karşılaştırmalı, ekipte kullanılan bütün AI araçlarını amaçlarıyla beyan etmeli ve tüm üyelerin konuştuğu en çok 10 dakikalık İngilizce liste dışı YouTube videosunu hazırlamalıdır; kalan teslimler [rehberdeki kontrol listesinde](docs/PROJECT_GUIDE.md) izlenir.

@@ -175,13 +175,13 @@ Bu bölümdeki eşleme ve UML, uygulamanın `main` dalındaki sınıf adları ve
 
 ### Pattern mapping table
 
-| Kalıp | Pattern rolleri ve gerçek sınıflar | Projedeki kullanım ve trade-off özeti |
-|---|---|---|
-| Builder | Builder: `OrderBuilder`; Product: `Order`; optional Director: `OrderDirector` (tekrarlanabilir sunum siparişleri için) | `ShoppingCart` satırlarını doğrulanmış siparişe çevirir; miktar, toplam fiyat ve satır hazırlık süresini merkezileştirir. Birkaç sabit alan için constructor daha basit olurdu; builder değiştirilebilir bir kurulum nesnesi ve ek sınıf maliyeti getirir. |
-| Decorator | Component: `MenuItem`; ConcreteComponent: `BaseMenuItem`; Decorator: `MenuItemDecorator`; ortak ConcreteDecorator tabanı: `PricedAddOnDecorator`; ConcreteDecorators: `ExtraCheeseDecorator`, `SauceDecorator`, `ExtraIngredientDecorator`, `PortionUpgradeDecorator` | Menü ürünü ücret ve hazırlık süresi ekleyen sarıcılarla çalışma anında özelleştirilir. Kombinasyon başına alt sınıf gerektirmez; sarıcı zincirinde hata izlemek, her eklemede delegasyon yapmak ve uyumluluk kurallarını ayrıca doğrulamak gerekir. |
-| State | Context: `ManagedOrder`; State: `OrderState`; ortak varsayılan davranış: `AbstractOrderState`; ConcreteStates: `PlacedState`, `PreparingState`, `ReadyState`, `DeliveredState`, `CancelledState` | Sipariş geçişlerini geçerli durum nesnesine verir; son kalem hazır olunca sipariş `READY` olur, teslim veya iptal son durumdur. Enum ve `switch` daha az sınıftır; durum ve kalem ilerlemesini tek yerde toplamak büyüyen koşullu mantık riskini doğurur. |
-| Command | Command: `KitchenCommand`; ConcreteCommands: `StartPreparationCommand`, `MarkReadyCommand`, `DeliverOrderCommand`, `CancelOrderCommand`, `AdvanceTimeCommand`, `ApplyRecoveryPlanCommand`; Invoker: `CommandInvoker`; Receiver: `KitchenFacade`; CLI adapter: `CommandKitchenOperations` | Mutfak ekranı eylemlerini komutlara çevirir; invoker sonucu ve beklenen başarısızlıkları geçmişe yazar. Doğrudan facade çağrısı daha az tip olurdu; komut başına nesne ve yönlendirme maliyeti vardır. Bu geçmiş bellektedir; undo/redo veya kalıcı audit log yoktur. |
-| Strategy | Strategy: `RecoveryPlanningStrategy`; ConcreteStrategies: `TableSyncRecoveryStrategy`, `LoadBalancingRecoveryStrategy`; Context: `RecoverySimulationEngine` | Aynı snapshot ve aksaklık üzerinde farklı kuyruk hedeflerini hesaplayıp kıyaslar. Sabit tek algoritma daha basittir; yeni politikaları karşılaştırma esnekliği sağlamaz. Strateji sözleşmesi ve plan doğrulaması ek kod gerektirir; sonuçlar sezgiseldir, evrensel optimum garantisi değildir. |
+| Kalıp | Çözdüğü problem | Pattern rolleri ve gerçek sınıflar | Projedeki kullanım ve trade-off özeti |
+|---|---|---|---|
+| Builder | Opsiyonel alanları olan siparişi, çok parametreli constructor ve dağınık doğrulama olmadan güvenli kurma ihtiyacı. | Builder: `OrderBuilder`; Product: `Order`; optional Director: `OrderDirector` (tekrarlanabilir sunum siparişleri için). | `ShoppingCart` satırlarını doğrulanmış siparişe çevirir; miktar, toplam fiyat ve satır hazırlık süresini merkezileştirir. Birkaç sabit alan için constructor daha basit olurdu; builder değiştirilebilir bir kurulum nesnesi ve ek sınıf maliyeti getirir. |
+| Decorator | Her eklenti kombinasyonu için yeni menü alt sınıfları üretmeden ürün fiyatı ve hazırlık süresini genişletme ihtiyacı. | Component: `MenuItem`; ConcreteComponent: `BaseMenuItem`; Decorator: `MenuItemDecorator`; ortak ConcreteDecorator tabanı: `PricedAddOnDecorator`; ConcreteDecorators: `ExtraCheeseDecorator`, `SauceDecorator`, `ExtraIngredientDecorator`, `PortionUpgradeDecorator`. | Menü ürünü ücret ve hazırlık süresi ekleyen sarıcılarla çalışma anında özelleştirilir. Kombinasyon başına alt sınıf gerektirmez; sarıcı zincirinde hata izlemek, her eklemede delegasyon yapmak ve uyumluluk kurallarını ayrıca doğrulamak gerekir. |
+| State | Sipariş adımlarının geçersiz sırada çalışması ve durum kontrollerinin ekran/servis boyunca dağılması riski. | Context: `ManagedOrder`; State: `OrderState`; ortak varsayılan davranış: `AbstractOrderState`; ConcreteStates: `PlacedState`, `PreparingState`, `ReadyState`, `DeliveredState`, `CancelledState`. | Sipariş geçişlerini geçerli durum nesnesine verir; son kalem hazır olunca sipariş `READY` olur, teslim veya iptal son durumdur. Enum ve `switch` daha az sınıftır; durum ve kalem ilerlemesini tek yerde toplamak büyüyen koşullu mantık riskini doğurur. |
+| Command | Mutfak eylemlerini aynı doğrulama, hata sonucu ve geçmiş kaydıyla çalıştırma ihtiyacı. | Command: `KitchenCommand`; ConcreteCommands: `StartPreparationCommand`, `MarkReadyCommand`, `DeliverOrderCommand`, `CancelOrderCommand`, `AdvanceTimeCommand`, `ApplyRecoveryPlanCommand`; Invoker: `CommandInvoker`; Receiver: `KitchenFacade`; CLI adapter: `CommandKitchenOperations`. | Mutfak ekranı eylemlerini komutlara çevirir; invoker sonucu ve beklenen başarısızlıkları geçmişe yazar. Doğrudan facade çağrısı daha az tip olurdu; komut başına nesne ve yönlendirme maliyeti vardır. Bu geçmiş bellektedir; undo/redo veya kalıcı audit log yoktur. |
+| Strategy | Tek bir sabit kuyruk kuralının hem ortalama beklemeyi hem masa içi eşzamanlılığı aynı anda en iyi yapamaması. | Strategy: `RecoveryPlanningStrategy`; ConcreteStrategies: `TableSyncRecoveryStrategy`, `LoadBalancingRecoveryStrategy`; Context: `RecoverySimulationEngine`. | Aynı snapshot ve aksaklık üzerinde farklı kuyruk hedeflerini hesaplayıp kıyaslar. Sabit tek algoritma daha basittir; yeni politikaları karşılaştırma esnekliği sağlamaz. Strateji sözleşmesi ve plan doğrulaması ek kod gerektirir; sonuçlar sezgiseldir, evrensel optimum garantisi değildir. |
 
 ### Genel UML class diagram
 
@@ -479,16 +479,23 @@ Bir kartın Done olması: belirtilen davranış çalışır, ilgili anlamlı tes
 
 ## 10. Ders teslimi ve AI kullanım kaydı
 
-Bu kontrol listesi hocanın `Design_Patterns-Term_Project-CSE351.pdf` yönergesindeki koşulları takip eder; ekip rehberindeki tercihleri resmi şart gibi sunmaz. Yönerge en az üç kalıp ister; bu proje beş kalıp hedefler. GUI zorunlu değildir. Anlamlı birim testleri isteğe bağlı bonus kapsamındadır; ekip bu projede kritik davranışları test etmeyi seçmiştir.
+Bu kontrol listesi hocanın `Design_Patterns-Term_Project-CSE351.pdf` yönergesindeki koşulları takip eder; ekip rehberindeki tercihleri resmi şart gibi sunmaz. Yönerge en az üç kalıp ister; bu proje beş kalıp içerir. GUI zorunlu değildir. Anlamlı birim testleri isteğe bağlı bonus kapsamındadır; kritik kurallar için birim testleri ve `Main` üzerinden gerçek sipariş/prova/onay bileşimini sınayan uygulama entegrasyon testi bulunur.
 
-- [ ] Çalışan kaynak kod, kurulum/build/run README'si ve erişilebilir depo veya ZIP.
-- [ ] Proje amacı, kullanıcı etkileşimleri ve gerçek çalışan özelliklerle uyumlu tasarım dokümanı.
+- [x] Çalışan kaynak kodu ve kurulum/build/run adımlarını açıklayan README mevcut.
+- [ ] Öğretim görevlisinin GitHub bağlantısına erişimi doğrulandı veya teslim için ZIP hazırlandı.
+- [x] Proje amacı ve kullanıcı etkileşimleri, gerçek çalışan özelliklerle uyumlu dokümanlarda anlatılmıştır.
 - [x] **Design pattern explanations with trade-off discussion:** [ayrıntılı açıklamalar](design/PATTERN_EXPLANATIONS.md) her kalıbın problemini, participant rollerini, gerçek sınıflarını, alternatiflerini ve maliyetini kapsar.
 - [x] **Pattern mapping table:** gerçek sınıf rolleri ve projedeki görevleri üstte eşlenmiştir.
 - [x] **UML diagrams:** kodla eşlenmiş genel class diagram ve beş kalıp için ayrı sequence diagram üsttedir.
-- [ ] İngilizce, en çok 10 dakika, YouTube'da liste dışı video; problem, kalıplar ve canlı demo.
+- [ ] İngilizce, en çok 10 dakika, YouTube'da liste dışı video; problem, kalıplar ve canlı demo. Kayıt akışı ve konuşma taslağı [video rehberinde](VIDEO_PRESENTATION_SCRIPT.md) hazır.
 - [ ] Üç ekip üyesinin her biri kendi bölümünü anlatır; herkes sunulan tasarım/kodu açıklayabilir.
-- [ ] Kullanılan AI araçları ve kullanım amaçları gerçeğe uygun biçimde yazılır.
+- [x] Bu çalışmada kullanılan Codex desteği ve amacı aşağıda kayda alınmıştır.
+- [ ] Ekip, diğer üyelerin kullandığı AI araçları varsa aynı kayda ekleyip beyanın tamamını doğrular.
+- [x] Birim ve uygulama entegrasyon testleri bonus değerlendirmesi için anlamlı davranışları kapsar; 9 Aralık 2026 doğrulaması: `clean verify`, 187 test geçti, 0 hata/başarısızlık/atlanan test.
 - [ ] Kaynak kod, tasarım dokümanı ve video bağlantısı 10 Aralık 2026 teslimine hazırdır.
 
-Bu rehberin hazırlanmasında **OpenAI Codex**; mevcut kodun incelenmesi, sözleşme kararlarının önerilmesi, örnek demo hesabı ve doküman taslağında destek sağlamıştır. Bu kayıt, ekip tarafından yapılmamış kod incelemesi/testi yapılmış gibi göstermez. Diyagramlar `main` dalındaki gerçek sınıf adları ve temel çağrı akışlarıyla eşlenmiştir; ekip teslim öncesi bunları son kod ve kaydedilecek demo ile birlikte gözden geçirmelidir. Ekip final raporuna kullandığı araçları ve kullanım alanlarını gerçeğe uygun biçimde ekler; önerileri değerlendirip uyguladığı kararları kendisi doğrular.
+| AI tool | Kullanım amacı |
+|---|---|
+| OpenAI Codex | Proje/yönerge incelemesi; kod değişikliği ve test desteği; pattern mapping, README, proje/video dokümanı taslağı ve doğrulama. |
+
+Bu AI kaydı yalnızca Codex kullanımını kapsar. Her üye kullandığı başka araçları ve amaçlarını final raporuna eklemelidir. Bu kayıt, ekip tarafından yapılmamış kod incelemesi/testi yapılmış gibi göstermez. Diyagramlar `main` dalındaki gerçek sınıf adları ve temel çağrı akışlarıyla eşlenmiştir; ekip teslim öncesi bunları son kod ve kaydedilecek demo ile birlikte gözden geçirmelidir. Ekip önerileri değerlendirip uyguladığı kararları kendisi doğrular.
