@@ -30,7 +30,8 @@ public final class Main {
         }
     }
 
-    private static void run(Scanner input, PrintStream output) {
+    /** Package-private session entry point for deterministic application integration tests. */
+    static void run(Scanner input, PrintStream output) {
         KitchenFacade kitchen = new KitchenFacade();
         MenuCatalog catalog = new MenuCatalog();
         OrderingService orderingService = new OrderingService(kitchen);
